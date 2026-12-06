@@ -270,38 +270,97 @@ Voici la liste de référence pour construire d'abord le squelette des écrans. 
 
 ## Pages publiques et client
 
-- [ ] Accueil public
-- [ ] Inscription
-- [ ] Connexion
-- [ ] Tableau de bord client
-- [ ] Profil client
-- [ ] Nouvelle demande de livraison
-- [ ] Liste de mes livraisons
-- [ ] Détail d'une livraison
+- [x] Accueil public
+- [x] Inscription
+- [x] Connexion
+- [x] Tableau de bord client
+- [x] Profil client
+- [x] Nouvelle demande de livraison
+- [x] Liste de mes livraisons
+- [x] Détail d'une livraison
 
 ## Pages gestionnaire
 
-- [ ] Tableau de bord gestionnaire
-- [ ] Liste des demandes à traiter
-- [ ] Détail d'une demande
-- [ ] Affectation d'un livreur
-- [ ] Liste des livraisons opérationnelles
-- [ ] Liste des livreurs *(optionnel)*
+- [x] Tableau de bord gestionnaire
+- [x] Liste des demandes à traiter
+- [x] Détail d'une demande
+- [x] Affectation d'un livreur
+- [x] Liste des livraisons opérationnelles
+- [x] Liste des livreurs *(optionnel)*
 
 ## Pages livreur
 
-- [ ] Mes missions
-- [ ] Détail d'une mission
-- [ ] Mise à jour de l'état d'une mission
+- [x] Mes missions
+- [x] Détail d'une mission
+- [x] Mise à jour de l'état d'une mission
 
 ## Pages transversales
 
-- [ ] Page 403 — accès interdit
-- [ ] Page 404 — page introuvable
-- [ ] Page 500 — erreur interne
-- [ ] Layout général et menu adapté au rôle
-- [ ] État « liste vide »
-- [ ] Messages de succès et d'erreur
+- [x] Page 403 — accès interdit
+- [x] Page 404 — page introuvable
+- [x] Page 500 — erreur interne
+- [x] Layout général et menu adapté au rôle
+- [x] État « liste vide »
+- [x] Messages de succès et d'erreur
+
+---
+
+### Squelette des écrans disponible
+
+Les cases ci-dessus indiquent que les vues et les routes de présentation sont
+créées. L'authentification, les autorisations réelles, la persistance SQLite et
+les actions métier restent à développer. Les accès aux espaces sont libres pour
+la revue ; le rôle affiché dépend de la route, pas d'une session authentifiée.
+**Ce squelette est destiné à la préparation locale, pas à une mise en production.**
+
+Lancer l'application depuis ce dossier :
+
+```bash
+composer start
+```
+
+Puis ouvrir `http://localhost:8000`. Le menu « Explorer les espaces » permet de
+parcourir les maquettes client, gestionnaire et livreur. Les formulaires et les
+boutons d'écriture sont désactivés ; la recherche et les filtres fonctionnent sur
+un petit jeu de données fictives, sans connexion à la base.
+
+Exemples pour la revue :
+
+- `/client/livraisons/1` : demande en attente et annulation prévue.
+- `/gestion/demandes/1` : acceptation et refus prévus.
+- `/gestion/demandes/2/affecter` : sélection d'un livreur pour une demande acceptée.
+- `/livreur/missions/3/maj` : progression et informations de remise ou d'échec.
+- `/client/livraisons?q=introuvable` : liste vide.
+- `/apercu/composants` : messages de succès et d'erreur, badges et liens vers les
+  pages 403, 404 et 500 (avec leurs vrais codes HTTP).
+
+Organisation du squelette :
+
+- `app/controllers/ScreenController.php` : rendu temporaire des maquettes.
+- `app/data/preview.php` : données fictives centralisées.
+- `app/routes/client.php` : routes du membre 1.
+- `app/routes/operations.php` : routes du membre 2.
+- `app/views/layouts/main.php` et `app/views/shared/` : gabarit, menu et composants.
+- `app/views/auth/`, `client/`, `management/`, `courier/`, `public/` et `errors/` :
+  contenus des écrans.
+- `public/assets/css/app.css` : style commun avec adaptation aux petits écrans.
+
+Les formulaires seront reliés à des routes `POST` distinctes et à des contrôleurs
+métier lors du développement. Ne pas utiliser les identifiants fictifs du
+contrôleur d'aperçu comme mécanisme d'autorisation. La pagination sera également
+branchée lors de l'intégration des listes à la base.
+
+Vérification du squelette, avec le serveur déjà démarré :
+
+```bash
+php tests/smoke.php
+# Ou avec un autre port :
+php tests/smoke.php http://localhost:8091
+```
+
+Le contrôle couvre les écrans, les liens internes, les filtres, les valeurs de
+recherche échappées, les identifiants inconnus, les formulaires désactivés et les
+codes HTTP. Les tests métier ci-dessous restent à réaliser après implémentation.
 
 ---
 
