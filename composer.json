@@ -33,6 +33,8 @@
     },
     "scripts": {
         "start": "php -S localhost:8000 -t public",
+        "db:init": "php scripts/init-db.php --demo",
+        "test": "python tests/integration.py",
 		"post-create-project-cmd": [ 
 			"@php -r \"copy('app/config/config_sample.php', 'app/config/config.php');\"",
 			"@php -r \"mkdir('app/models/');\"",

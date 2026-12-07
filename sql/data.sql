@@ -20,7 +20,7 @@ VALUES
      '2026-12-08', 'Appeler avant la livraison.', 'EN_ATTENTE'),
     (2, 'LIV-2026-002', 1, '8 rue du Lac, Anosy', '15 rue du Marché, Ankorondrano',
      'Hery Andria', '034 00 000 02', 'Petit carton de vêtements', 1.2,
-     '2026-12-09', NULL, 'ACCEPTEE'),
+     '2026-12-09', NULL, 'AFFECTEE'),
     (3, 'LIV-2026-003', 2, '3 lotissement Ambatonakanga', '18 route d’Ivandry, Ivandry',
      'Soa Ralison', '034 00 000 03', 'Commande électronique', 3.8,
      '2026-12-10', 'Ne pas laisser devant la porte.', 'EN_TRANSIT'),

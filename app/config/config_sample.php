@@ -66,9 +66,7 @@ return [
 	 *         Database Settings          *
 	 **************************************/
 	'database' => [
-		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'sql' . $ds . 'app.sqlite',
-	],
-	'database' => [
+		'file_path' => getenv('LIVRAISON_DB_PATH') ?: __DIR__ . $ds . '..' . $ds . '..' . $ds . 'sql' . $ds . 'app.sqlite',
 		// MySQL Example:
 		// 'host'     => 'localhost',      // Database host (e.g., 'localhost', 'db.example.com')
 		// 'dbname'   => 'your_db_name',   // Database name (e.g., 'flightphp')

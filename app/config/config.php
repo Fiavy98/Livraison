@@ -68,7 +68,7 @@ return [
 	 *         Database Settings          *
 	 **************************************/
 	'database' => [
-		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'sql' . $ds . 'app.sqlite',
+		'file_path' => getenv('LIVRAISON_DB_PATH') ?: __DIR__ . $ds . '..' . $ds . '..' . $ds . 'sql' . $ds . 'app.sqlite',
 	],
 
 	// Google OAuth Credentials
