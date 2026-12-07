@@ -3,4 +3,3 @@
 /sql/*.sqlite-wal
 /sql/*.sqlite-shm
 /sql/*.sqlite-journal
-/tests/__pycache__/

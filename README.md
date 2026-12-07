@@ -4,7 +4,7 @@ Application de suivi de livraison avec espaces client, gestionnaire, livreur et 
 
 ## Installation et démarrage
 
-Prérequis : PHP 7.4 ou supérieur (PHP 8.2 recommandé), extensions `pdo_sqlite`, `mbstring` et `json`, Composer. Python 3 est nécessaire uniquement pour les tests.
+Prérequis : PHP 7.4 ou supérieur (PHP 8.2 recommandé), extensions `pdo_sqlite`, `mbstring` et `json`, Composer.
 
 Depuis le dossier contenant `composer.json` :
 
@@ -56,14 +56,17 @@ L’initialisation conserve les comptes déjà présents, y compris leurs mots d
 ```powershell
 composer validate --strict
 composer audit
-composer test
 ```
 
-`composer test` lance `python tests/integration.py`. Le script initialise une base temporaire, démarre son propre serveur PHP sur un port disponible, vérifie les parcours HTTP et les données SQL, puis nettoie ses fichiers. Il ne modifie pas `sql/app.sqlite`. `php tests/smoke.php` lance également cette suite.
+Pour vérifier le parcours principal, utiliser une base de démonstration distincte et se connecter successivement comme client, gestionnaire et livreur :
 
-La suite couvre la syntaxe PHP, les quatre rôles, les protections d’accès, le CSRF, les validations, les filtres et la pagination, l’isolation des clients et livreurs, les transitions, les preuves, l’historique et le rollback après une erreur SQL provoquée. Résultat de la vérification finale : **437 vérifications réussies**. Le rendu a aussi été contrôlé dans Edge, sur fenêtre étroite et en grand écran.
+1. Créer une demande avec le client et noter son numéro de suivi.
+2. Accepter cette demande avec le gestionnaire et lui affecter un livreur actif.
+3. Avec ce livreur, passer la mission à « Récupérée », puis « En transit » et « Livrée », en renseignant la réception.
+4. Vérifier le résultat et l’historique avec le client.
+5. Vérifier aussi l’annulation d’une demande en attente, le refus, l’échec motivé et les accès interdits entre rôles.
 
-Le mode local active le débogueur Tracy. Définir `APP_ENV=production` pour masquer les détails de débogage en déploiement ; les tests utilisent `APP_ENV=test`.
+Le mode local active le débogueur Tracy. Définir `APP_ENV=production` pour masquer les détails de débogage en déploiement.
 
 ## Organisation du code et progression
 
@@ -73,7 +76,7 @@ Le mode local active le débogueur Tracy. Définir `APP_ENV=production` pour mas
 - `app/services/` : transitions d’état et traitements partagés.
 - `app/views/` : pages et composants communs ; `public/assets/` : styles et ressources.
 - `sql/base.sql` et `sql/data.sql` : schéma et données de démonstration.
-- `scripts/init-db.php` : initialisation reproductible ; `tests/integration.py` : vérifications automatisées.
+- `scripts/init-db.php` : initialisation de la base.
 
 Les étapes sont conservées dans des commits distincts pour rendre la progression visible :
 
