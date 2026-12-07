@@ -61,7 +61,7 @@ $icons = [
                 <span class="topbar-caption">Votre prochain départ commence ici.</span>
                 <span class="preview-label">
                     <span class="live-dot" aria-hidden="true"></span>
-                    Mode aperçu
+                    Suivi des livraisons
                 </span>
             </div>
         </header>
@@ -89,16 +89,6 @@ $icons = [
                 </nav>
             </aside>
             <main id="contenu" tabindex="-1">
-                <details class="notice">
-                    <summary>
-                        <strong>Mode maquette.</strong>
-                        Découvrez les écrans du service.
-                    </summary>
-                    <p>
-                        Données fictives, accès libres et actions désactivées. Aucun compte ni
-                        aucune livraison ne sont enregistrés.
-                    </p>
-                </details>
                 <div class="page-heading">
                     <p class="eyebrow"><?= $e($roleNames[$role]) ?></p>
                     <h1><?= $e($title) ?></h1>
