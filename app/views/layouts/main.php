@@ -1,6 +1,6 @@
 <?php
 $menus = [
-    'public' => ['/' => 'Accueil', '/connexion' => 'Connexion', '/inscription' => 'Inscription'],
+    'public' => ['/connexion' => 'Connexion', '/inscription' => 'Inscription'],
     'client' => [
         '/client' => 'Vue d’ensemble',
         '/client/livraisons' => 'Mes livraisons',
@@ -87,32 +87,6 @@ $icons = [
                         </a>
                     <?php endforeach; ?>
                 </nav>
-                <div class="preview-nav">
-                    <p class="eyebrow">Explorer les espaces</p>
-                    <a href="<?= $e($url('/client')) ?>">
-                        Client
-                        <span aria-hidden="true">↗</span>
-                    </a>
-                    <a href="<?= $e($url('/gestion')) ?>">
-                        Gestionnaire
-                        <span aria-hidden="true">↗</span>
-                    </a>
-                    <a href="<?= $e($url('/livreur/missions')) ?>">
-                        Livreur
-                        <span aria-hidden="true">↗</span>
-                    </a>
-                    <a href="<?= $e($url('/apercu/composants')) ?>">États et messages</a>
-                </div>
-                <div class="sidebar-note">
-                    <span class="note-icon" aria-hidden="true">↗</span>
-                    <strong>
-                        Le dernier kilomètre.
-                        <br />
-                        La même attention.
-                    </strong>
-                    <p>Du premier départ à la dernière remise.</p>
-                    <span class="note-line" aria-hidden="true"></span>
-                </div>
             </aside>
             <main id="contenu" tabindex="-1">
                 <details class="notice">
@@ -125,11 +99,6 @@ $icons = [
                         aucune livraison ne sont enregistrés.
                     </p>
                 </details>
-                <nav class="breadcrumb" aria-label="Fil d’Ariane">
-                    <a href="<?= $e($url('/')) ?>">Accueil</a>
-                    <span aria-hidden="true">/</span>
-                    <span><?= $e($title) ?></span>
-                </nav>
                 <div class="page-heading">
                     <p class="eyebrow"><?= $e($roleNames[$role]) ?></p>
                     <h1><?= $e($title) ?></h1>
