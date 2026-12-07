@@ -146,7 +146,44 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
     }
 }
 	public function listeLivreurs(): void { parent::couriers(); }
-	public function affecterLivreur($id): void { parent::assignment($id); }
+	public function affecterLivreur($id): void { 
+		$statement = $this->app->db()->prepare(
+			'SELECT 
+			id,
+			code_suivi AS tracking_code,
+			adresse_collecte AS pickup_address,
+			adresse_destination AS destination_address,
+			etat AS status
+			FROM demandes_livraison
+			WHERE id = ? '
+		);
+		$statement->execute([(int) $id]);
+		$row = $statement->fetch(\PDO::FETCH_ASSOC);
+		if( $row === false){
+			$this->error(404);
+			return;
+		}
+		$statement = $this->app->db()->query(
+			"SELECT id, 
+			nom AS name 
+			FROM utilisateurs 
+			WHERE role = 'LIVREUR' 
+			AND est_actif = 1 
+			ORDER BY nom "
+		);
+		$livreurs = $statement->fetchAll(\PDO::FETCH_ASSOC);
+		$this->render(
+			'gestion/affectation_livreur',
+			'Affecter un livreur',
+			'management',
+			[
+				'row' => $row,
+				'livreurs' => $livreurs
+			]
+		);
+
+
+	}
 	public function listeLivraisons(): void { parent::deliveries('management', true); }
 	public function historiqueLivraisons(): void { parent::deliveries('management', true); }
 }

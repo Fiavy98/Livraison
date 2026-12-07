@@ -8,8 +8,9 @@
                 <label for="courier">Livreur</label>
                 <select id="courier" name="courier_id" required>
                     <option value="">Sélectionner un livreur</option>
-                    <option value="3">Tojo R. — actif</option>
-                    <option value="4">Lova M. — actif</option>
+                   <?php foreach ($livreurs as $livreur): ?>
+                        <option value="<?= $e($livreur['id']) ?>"><?= $e($livreur['name']) ?></option>
+                    <?php endforeach; ?>
                 </select>
                 <button type="submit">Confirmer l’affectation</button>
             </fieldset>
