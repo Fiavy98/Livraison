@@ -1,17 +1,90 @@
-# Le Beson fondamantaux d'une application 
-1. Authentification 
-2. Autorisation (role , route)
-3. Navigation : l'utilisateur doit toujours savoir ou il et comment repartir 
-4. Liste 
-5. Detail 
-6. Formulaire
-7. Supression 
-8. Tableau de bord : Un tableau de bord répond en un coup
-d'œil aux questions du métier
-9.  Profil et parametre 
-10. Retour chaque utilisateur 
+# Livraison — application PHP / SQLite
 
-  
+Application de suivi de livraison avec espaces client, gestionnaire, livreur et administrateur. Les données sont enregistrées en SQLite et chaque changement d’état est historisé.
+
+## Installation et démarrage
+
+Prérequis : PHP 7.4 ou supérieur (PHP 8.2 recommandé), extensions `pdo_sqlite`, `mbstring` et `json`, Composer. Python 3 est nécessaire uniquement pour les tests.
+
+Depuis le dossier contenant `composer.json` :
+
+```powershell
+composer install
+composer db:init
+composer start
+```
+
+Ouvrir [http://localhost:8000](http://localhost:8000). Le dossier public du serveur est `public/`.
+
+`composer db:init` crée les tables manquantes et ajoute les données de démonstration sans supprimer les données existantes. La base par défaut est `sql/app.sqlite`. Sauvegarder ce fichier avant toute manipulation manuelle de la base.
+
+Pour utiliser une nouvelle base de démonstration distincte, dans PowerShell :
+
+```powershell
+$env:LIVRAISON_DB_PATH = Join-Path $env:TEMP 'livraison-demo.sqlite'
+composer db:init
+composer start
+```
+
+Garder la variable dans le terminal qui démarre le serveur. Choisir un nouveau nom de fichier pour obtenir une base neuve. Pour revenir à la configuration par défaut : `Remove-Item Env:LIVRAISON_DB_PATH`.
+
+## Comptes de démonstration
+
+Sur une **base neuve** initialisée avec `composer db:init`, tous ces comptes utilisent le mot de passe `Test1234` :
+
+| Rôle | Adresse e-mail |
+|---|---|
+| Client | `client@test.mg` |
+| Autre client | `client2@test.mg` |
+| Gestionnaire | `gestionnaire@test.mg` |
+| Livreur | `livreur@test.mg` |
+| Administrateur | `admin@test.mg` |
+
+L’initialisation conserve les comptes déjà présents, y compris leurs mots de passe. Ces identifiants ne réinitialisent donc pas une base existante. L’inscription publique crée uniquement des clients ; l’administrateur crée les comptes du personnel dans **Personnel**.
+
+## Fonctionnalités réalisées
+
+- Client : inscription, connexion, déconnexion, profil et mot de passe, création, recherche, filtres, pagination, détail et annulation des demandes en attente.
+- Gestionnaire : tableau de bord, acceptation ou refus, affectation à un livreur actif, suivi des livraisons et historique, activation des livreurs.
+- Livreur : tableau de bord personnel, missions affectées, progression contrôlée, confirmation avec destinataire et date de réception, échec motivé et historique.
+- Administrateur : création et activation des gestionnaires et livreurs, consultation des indicateurs globaux.
+- Accès contrôlés par rôle et propriétaire, formulaires protégés par jeton CSRF, mots de passe hachés, requêtes paramétrées et mises à jour métier transactionnelles.
+- Un livreur ayant une mission en cours ne peut pas être désactivé. Les sessions d’un compte désactivé perdent leur accès dès la requête suivante.
+
+## Vérification du projet
+
+```powershell
+composer validate --strict
+composer audit
+composer test
+```
+
+`composer test` lance `python tests/integration.py`. Le script initialise une base temporaire, démarre son propre serveur PHP sur un port disponible, vérifie les parcours HTTP et les données SQL, puis nettoie ses fichiers. Il ne modifie pas `sql/app.sqlite`. `php tests/smoke.php` lance également cette suite.
+
+La suite couvre la syntaxe PHP, les quatre rôles, les protections d’accès, le CSRF, les validations, les filtres et la pagination, l’isolation des clients et livreurs, les transitions, les preuves, l’historique et le rollback après une erreur SQL provoquée. Résultat de la vérification finale : **437 vérifications réussies**. Le rendu a aussi été contrôlé dans Edge, sur fenêtre étroite et en grand écran.
+
+Le mode local active le débogueur Tracy. Définir `APP_ENV=production` pour masquer les détails de débogage en déploiement ; les tests utilisent `APP_ENV=test`.
+
+## Organisation du code et progression
+
+- `app/controllers/` : traitements des espaces et validations métier.
+- `app/middlewares/` : rôles, sessions et protection CSRF.
+- `app/routes/` : routes publiques, client, gestion/livreur et administration.
+- `app/services/` : transitions d’état et traitements partagés.
+- `app/views/` : pages et composants communs ; `public/assets/` : styles et ressources.
+- `sql/base.sql` et `sql/data.sql` : schéma et données de démonstration.
+- `scripts/init-db.php` : initialisation reproductible ; `tests/integration.py` : vérifications automatisées.
+
+Les étapes sont conservées dans des commits distincts pour rendre la progression visible :
+
+```powershell
+git log --oneline --graph --decorate
+```
+
+Le cahier des charges d’origine et la répartition du binôme sont conservés ci-dessous comme référence.
+
+---
+
 # Cahier des fonctionnalités — Application de livraison
 
 **Technologies :** PHP avec FlightPHP, SQLite  
@@ -302,79 +375,5 @@ Voici la liste de référence pour construire d'abord le squelette des écrans. 
 - [x] Layout général et menu adapté au rôle
 - [x] État « liste vide »
 - [x] Messages de succès et d'erreur
-
----
-
-### Squelette des écrans disponible
-
-Les cases ci-dessus indiquent que les vues et les routes de présentation sont
-créées. L'authentification, les autorisations réelles, la persistance SQLite et
-les actions métier restent à développer. Les accès aux espaces sont libres pour
-la revue ; le rôle affiché dépend de la route, pas d'une session authentifiée.
-**Ce squelette est destiné à la préparation locale, pas à une mise en production.**
-
-Lancer l'application depuis ce dossier :
-
-```bash
-composer start
-```
-
-Puis ouvrir `http://localhost:8000`. Le menu « Explorer les espaces » permet de
-parcourir les maquettes client, gestionnaire et livreur. Les formulaires et les
-boutons d'écriture sont désactivés ; la recherche et les filtres fonctionnent sur
-un petit jeu de données fictives, sans connexion à la base.
-
-Exemples pour la revue :
-
-- `/client/livraisons/1` : demande en attente et annulation prévue.
-- `/gestion/demandes/1` : acceptation et refus prévus.
-- `/gestion/demandes/2/affecter` : sélection d'un livreur pour une demande acceptée.
-- `/livreur/missions/3/maj` : progression et informations de remise ou d'échec.
-- `/client/livraisons?q=introuvable` : liste vide.
-- `/apercu/composants` : messages de succès et d'erreur, badges et liens vers les
-  pages 403, 404 et 500 (avec leurs vrais codes HTTP).
-
-Organisation du squelette :
-
-- `app/controllers/ScreenController.php` : rendu temporaire des maquettes.
-- `app/data/preview.php` : données fictives centralisées.
-- `app/routes/client.php` : routes du membre 1.
-- `app/routes/gestion.php` : routes du membre 2.
-- `app/views/layouts/main.php` et `app/views/shared/` : gabarit, menu et composants.
-- `app/views/authentification/`, `client/`, `gestion/`, `livreur/`, `public/` et `erreurs/` :
-  contenus des écrans.
-- `public/assets/css/app.css` : style commun avec adaptation aux petits écrans.
-
-Les formulaires seront reliés à des routes `POST` distinctes et à des contrôleurs
-métier lors du développement. Ne pas utiliser les identifiants fictifs du
-contrôleur d'aperçu comme mécanisme d'autorisation. La pagination sera également
-branchée lors de l'intégration des listes à la base.
-
-Vérification du squelette, avec le serveur déjà démarré :
-
-```bash
-php tests/smoke.php
-# Ou avec un autre port :
-php tests/smoke.php http://localhost:8091
-```
-
-Le contrôle couvre les écrans, les liens internes, les filtres, les valeurs de
-recherche échappées, les identifiants inconnus, les formulaires désactivés et les
-codes HTTP. Les tests métier ci-dessous restent à réaliser après implémentation.
-
----
-
-## Tests métier 
-
-- Un client ne voit pas les demandes d'un autre client.
-- Un client ne peut pas accéder aux pages gestionnaire ou livreur.
-- Un livreur ne voit que ses propres missions.
-- Un livreur ne peut pas modifier une mission affectée à un autre livreur.
-- Une demande en attente peut être refusée ou acceptée.
-- Une demande refusée ne peut pas être affectée.
-- Une livraison ne peut pas être déclarée livrée sans les informations minimales de réception.
-- Un échec de livraison doit avoir un motif.
-- Chaque changement d'état apparaît dans l'historique.
-- Une URL inexistante affiche une page 404 et un accès interdit affiche une page 403.
 
 ---
