@@ -74,28 +74,33 @@ class ScreenController
 
     public function home(): void
     {
-        $this->render('public/home', 'Vos colis, en toute simplicité');
+        $this->render('public/accueil', 'Vos colis, en toute simplicité');
     }
     public function auth(string $mode): void
     {
         $this->render(
-            'auth/' . $mode,
+            'authentification/' . ($mode === 'login' ? 'connexion' : 'inscription'),
             $mode === 'login' ? 'Bon retour parmi nous' : 'Créez votre compte',
         );
     }
     public function profile(): void
     {
-        $this->render('client/profile', 'Mon profil', 'client');
+        $this->render('client/profil', 'Mon profil', 'client');
     }
     public function newDelivery(): void
     {
-        $this->render('client/new', 'Nouvelle demande de livraison', 'client');
+        $this->render('client/nouvelle_livraison', 'Nouvelle demande de livraison', 'client');
     }
 
     public function dashboard(string $role): void
     {
         $rows = $this->rows($role);
-        $this->render($role . '/dashboard', 'Tableau de bord', $role, compact('rows'));
+        $views = [
+            'client' => 'client/tableau_de_bord',
+            'management' => 'gestion/tableau_de_bord',
+            'courier' => 'livreur/tableau_de_bord',
+        ];
+        $this->render($views[$role], 'Tableau de bord', $role, compact('rows'));
     }
 
     public function deliveries(string $role, bool $operational = false): void
@@ -123,7 +128,11 @@ class ScreenController
             'courier' => 'Mes missions',
         ];
         $this->render(
-            $role . '/list',
+            [
+                'client' => 'client/liste_livraisons',
+                'management' => 'gestion/liste_demandes',
+                'courier' => 'livreur/liste_missions',
+            ][$role],
             $operational ? 'Livraisons opérationnelles' : $titles[$role],
             $role,
             compact('rows', 'search', 'status', 'operational'),
@@ -147,7 +156,12 @@ class ScreenController
         if ($row === null) {
             return;
         }
-        $this->render($role . '/detail', 'Détail ' . $row['tracking_code'], $role, compact('row'));
+        $views = [
+            'client' => 'client/detail_livraison',
+            'management' => 'gestion/detail_demande',
+            'courier' => 'livreur/detail_mission',
+        ];
+        $this->render($views[$role], 'Détail ' . $row['tracking_code'], $role, compact('row'));
     }
 
     public function assignment($id): void
@@ -156,7 +170,7 @@ class ScreenController
         if ($row === null) {
             return;
         }
-        $this->render('management/assignment', 'Affecter un livreur', 'management', compact('row'));
+        $this->render('gestion/affectation_livreur', 'Affecter un livreur', 'management', compact('row'));
     }
 
     public function updateMission($id): void
@@ -172,7 +186,7 @@ class ScreenController
         ];
         $nextStatuses = $transitions[$row['status']] ?? [];
         $this->render(
-            'courier/update',
+            'livreur/mise_a_jour_mission',
             'Mettre à jour la mission',
             'courier',
             compact('row', 'nextStatuses'),
@@ -181,7 +195,7 @@ class ScreenController
 
     public function couriers(): void
     {
-        $this->render('management/couriers', 'Équipe de livreurs', 'management');
+        $this->render('gestion/liste_livreurs', 'Équipe de livreurs', 'management');
     }
     public function components(): void
     {
@@ -196,6 +210,6 @@ class ScreenController
             500 => 'Une erreur est survenue',
         ];
         $this->app->response()->status($code);
-        $this->render('errors/error', $titles[$code], 'public', compact('code'));
+        $this->render('erreurs/erreur', $titles[$code], 'public', compact('code'));
     }
 }

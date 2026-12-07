@@ -1,13 +1,25 @@
 <?php
-// Membre 1 : espace client et demandes.
-$router->get('/client', function () use ($screens) {
-    $screens->dashboard('client');
-});
-$router->get('/client/profil', [$screens, 'profile']);
-$router->get('/client/livraisons/nouvelle', [$screens, 'newDelivery']);
-$router->get('/client/livraisons', function () use ($screens) {
-    $screens->deliveries('client');
-});
-$router->get('/client/livraisons/@id:[0-9]+', function ($id) use ($screens) {
-    $screens->detail('client', $id);
-});
+
+use app\controllers\ControleurClient;
+use app\controllers\ControleurDemandeLivraison;
+use app\middlewares\SecurityHeadersMiddleware;
+use flight\net\Router;
+
+/** @var Router $router */
+$router->group('/client', function (Router $router) {
+    $router->get('', [ControleurClient::class, 'tableauDeBord'], false, 'client_tableau_de_bord');
+    $router->get('/tableau-de-bord', [ControleurClient::class, 'tableauDeBord'], false, 'client_tableau_de_bord_detaille');
+    $router->get('/profil', [ControleurClient::class, 'profil'], false, 'client_profil');
+    $router->get('/profil/modifier', [ControleurClient::class, 'modifierProfil'], false, 'client_modifier_profil');
+    $router->get('/mot-de-passe', [ControleurClient::class, 'modifierMotDePasse'], false, 'client_modifier_mot_de_passe');
+
+    $router->get('/livraisons/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande'], false, 'client_nouvelle_demande');
+    $router->get('/livraisons', [ControleurDemandeLivraison::class, 'listeDemandesClient'], false, 'client_liste_demandes');
+    $router->get('/livraisons/@id:[0-9]+', [ControleurDemandeLivraison::class, 'detailDemandeClient'], false, 'client_detail_demande');
+    $router->get('/livraisons/@id:[0-9]+/annuler', [ControleurDemandeLivraison::class, 'annulerDemande'], false, 'client_annuler_demande');
+
+    // Alias français conservés pour les URL déjà présentes dans les écrans maquette.
+    $router->get('/demandes/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande']);
+    $router->get('/demandes', [ControleurDemandeLivraison::class, 'listeDemandesClient']);
+    $router->get('/demandes/@id:[0-9]+', [ControleurDemandeLivraison::class, 'detailDemandeClient']);
+}, [SecurityHeadersMiddleware::class]);

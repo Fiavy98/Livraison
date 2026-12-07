@@ -68,19 +68,9 @@ return [
 	 *         Database Settings          *
 	 **************************************/
 	'database' => [
-		'host'     => 'localhost:3306',      // Database host (e.g., 'localhost', 'db.example.com')
-		//'port'	   => 5432,	
-		'dbname'   => 'colis',   // Database name (e.g., 'flightphp')
-		'user'     => 'root',  // Database user (e.g., 'root')
-		'password' => '',  // Database password (never commit real passwords)
-
-		// 'dbname'   => 'db_s2_ETU003993',
-		// 'user'     => 'ETU003993',
-		// 'password' => '0juaq6V3', 
+		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'sql' . $ds . 'app.sqlite',
 	],
 
-	// SQLite Example:
-	// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
 	// Google OAuth Credentials
 	// 'google_oauth' => [
 	//     'client_id'     => 'your_client_id',     // Google API client ID

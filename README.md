@@ -112,17 +112,15 @@ Les routes qui enregistrent ou modifient des données utilisent `POST` (ou une m
 
 | Table | Champs principaux | Utilité |
 |---|---|---|
-| `users` | `id`, `name`, `email`, `password_hash`, `phone`, `role`, `created_at`, `updated_at` | Comptes clients, gestionnaires, livreurs et administrateurs. Le membre 1 crée la structure et les fonctions d'authentification ; les rôles du personnel peuvent être initialisés par des données de test. |
-| `delivery_requests` | `id`, `tracking_code`, `client_id`, `pickup_address`, `destination_address`, `recipient_name`, `recipient_phone`, `package_description`, `weight`, `status`, `created_at`, `updated_at` | Demandes de livraison créées par les clients. Le membre 1 possède la création et la consultation des demandes. |
-| `client_profiles` *(facultative)* | `id`, `user_id`, `default_address`, `additional_info` | Informations complémentaires du profil client, si elles sont nécessaires. |
+| `utilisateurs` | `id`, `name`, `email`, `password_hash`, `phone`, `role`, `created_at`, `updated_at` | Comptes clients, gestionnaires, livreurs et administrateurs. Le membre 1 crée la structure et les fonctions d'authentification ; les rôles du personnel peuvent être initialisés par des données de test. |
+| `demandes_livraison` | `id`, `tracking_code`, `client_id`, `pickup_address`, `destination_address`, `recipient_name`, `recipient_phone`, `package_description`, `weight`, `status`, `created_at`, `updated_at` | Demandes de livraison créées par les clients. Le membre 1 possède la création et la consultation des demandes. |
 
 **Clés et relations :**
-- `delivery_requests.client_id` référence `users.id`.
-- `client_profiles.user_id` référence `users.id`.
-- `users.email` est unique.
-- `delivery_requests.tracking_code` est unique.
+- `demandes_livraison.client_id` référence `utilisateurs.id`.
+- `utilisateurs.email` est unique.
+- `demandes_livraison.tracking_code` est unique.
 
-**Pour éviter les conflits :** le membre 1 définit la structure initiale de `delivery_requests`. Le membre 2 ne modifie pas cette table directement sans accord ; il utilise les identifiants des demandes et ajoute ses propres tables opérationnelles.
+**Pour éviter les conflits :** le membre 1 définit la structure initiale de `demandes_livraison`. Le membre 2 ne modifie pas cette table directement sans accord ; il utilise les identifiants des demandes et ajoute ses propres tables opérationnelles.
 
 ---
 
@@ -142,7 +140,7 @@ Les routes qui enregistrent ou modifient des données utilisent `POST` (ou une m
 10. Consultation de l'historique opérationnel d'une livraison.
 11. Gestion simple des comptes livreurs (activation/désactivation), si le temps le permet.
 
-Le membre 2 utilise les comptes présents dans `users`. Il ne développe pas un deuxième système d'inscription ou d'authentification.
+Le membre 2 utilise les comptes présents dans `utilisateurs`. Il ne développe pas un deuxième système d'inscription ou d'authentification.
 
 ## 4.2 Pages à créer dans le squelette FlightPHP
 
@@ -177,16 +175,16 @@ Les actions d'acceptation, de refus, d'affectation et de mise à jour sont des r
 
 | Table | Champs principaux | Utilité |
 |---|---|---|
-| `delivery_assignments` | `id`, `delivery_request_id`, `courier_id`, `assigned_by`, `assigned_at`, `is_active` | Affectation d'une demande à un livreur. |
-| `delivery_status_history` | `id`, `delivery_request_id`, `old_status`, `new_status`, `changed_by`, `note`, `created_at` | Historique de chaque changement d'état. |
-| `delivery_proofs` | `id`, `delivery_request_id`, `received_by_name`, `failure_reason`, `delivered_at`, `created_at` | Informations minimales confirmant une livraison ou expliquant un échec. |
+| `affectations_livraison` | `id`, `delivery_request_id`, `courier_id`, `assigned_by`, `assigned_at`, `is_active` | Affectation d'une demande à un livreur. |
+| `historique_etats_livraison` | `id`, `delivery_request_id`, `old_status`, `new_status`, `changed_by`, `note`, `created_at` | Historique de chaque changement d'état. |
+| `resultats_livraison` | `id`, `delivery_request_id`, `received_by_name`, `failure_reason`, `delivered_at`, `created_at` | Informations minimales confirmant une livraison ou expliquant un échec. |
 
 **Clés et relations :**
-- `delivery_assignments.delivery_request_id` référence `delivery_requests.id`.
-- `delivery_assignments.courier_id` et `assigned_by` référencent `users.id`.
-- `delivery_status_history.delivery_request_id` référence `delivery_requests.id`.
-- `delivery_status_history.changed_by` référence `users.id`.
-- `delivery_proofs.delivery_request_id` référence `delivery_requests.id`.
+- `affectations_livraison.delivery_request_id` référence `demandes_livraison.id`.
+- `affectations_livraison.courier_id` et `assigned_by` référencent `utilisateurs.id`.
+- `historique_etats_livraison.delivery_request_id` référence `demandes_livraison.id`.
+- `historique_etats_livraison.changed_by` référence `utilisateurs.id`.
+- `resultats_livraison.delivery_request_id` référence `demandes_livraison.id`.
 
 Le membre 2 est propriétaire de ces trois tables. Il est responsable des opérations d'affectation, d'historique et de confirmation.
 
@@ -202,9 +200,9 @@ Cette partie doit être validée **avant de commencer le développement**, pour 
 |---|---|
 | Langage et framework | PHP + FlightPHP |
 | Base de données | Un seul fichier SQLite partagé |
-| Authentification | Un seul système basé sur la table `users`, développé par le membre 1 |
+| Authentification | Un seul système basé sur la table `utilisateurs`, développé par le membre 1 |
 | Rôles | `CLIENT`, `GESTIONNAIRE`, `LIVREUR`, `ADMIN` |
-| Identifiant d'une demande | `delivery_requests.id` |
+| Identifiant d'une demande | `demandes_livraison.id` |
 | États | Utiliser exactement les valeurs listées dans la section 1.3 |
 | Connexion à la base | Un fichier commun de configuration/connexion, validé ensemble |
 | Gabarit visuel | Un layout commun ; chaque membre fournit le contenu de ses pages |
@@ -217,30 +215,32 @@ Exemple d'organisation à adapter au squelette FlightPHP déjà installé :
 ```text
 app/
 ├── config/
-│   └── database.php                 # Commun : connexion SQLite
+│   ├── config.php
+│   └── services.php                 # Commun : connexion SQLite
 ├── controllers/
-│   ├── AuthController.php           # Membre 1
-│   ├── ClientController.php         # Membre 1
-│   ├── DeliveryRequestController.php# Membre 1
-│   ├── ManagementController.php     # Membre 2
-│   └── CourierController.php        # Membre 2
+│   ├── ControleurAuthentification.php           # Membre 1
+│   ├── ControleurClient.php         # Membre 1
+│   ├── ControleurDemandeLivraison.php# Membre 1
+│   ├── ControleurGestion.php     # Membre 2
+│   └── ControleurLivreur.php        # Membre 2
 ├── models/
-│   ├── User.php                     # Membre 1
-│   ├── DeliveryRequest.php          # Membre 1
-│   ├── DeliveryAssignment.php       # Membre 2
-│   ├── DeliveryStatusHistory.php    # Membre 2
-│   └── DeliveryProof.php            # Membre 2
+│   ├── Utilisateur.php                     # Membre 1
+│   ├── DemandeLivraison.php          # Membre 1
+│   ├── AffectationLivraison.php       # Membre 2
+│   ├── HistoriqueEtatLivraison.php    # Membre 2
+│   └── ResultatLivraison.php            # Membre 2
 ├── views/
 │   ├── layouts/                     # Commun : structure générale
-│   ├── auth/                        # Membre 1
+│   ├── authentification/             # Membre 1
 │   ├── client/                      # Membre 1
-│   ├── management/                  # Membre 2
-│   └── courier/                     # Membre 2
+│   ├── gestion/                      # Membre 2
+│   └── livreur/                      # Membre 2
 └── routes/
     ├── client.php                   # Membre 1
-    └── operations.php               # Membre 2
+    ├── gestion.php               # Membre 2
+    └── publiques.php
 
-database/
+sql/
 └── app.sqlite                       # Base commune
 
 public/
@@ -253,9 +253,9 @@ Si le squelette FlightPHP utilise une autre organisation, gardez les mêmes resp
 
 ## 5.3 Règles d'intégration
 
-1. Le membre 1 crée la table `users` et fournit une méthode commune permettant de récupérer l'utilisateur connecté.
-2. Le membre 1 crée `delivery_requests` et communique au membre 2 les noms exacts des colonnes et les valeurs des états.
-3. Le membre 2 ne recrée ni `users` ni `delivery_requests`.
+1. Le membre 1 crée la table `utilisateurs` et fournit une méthode commune permettant de récupérer l'utilisateur connecté.
+2. Le membre 1 crée `demandes_livraison` et communique au membre 2 les noms exacts des colonnes et les valeurs des états.
+3. Le membre 2 ne recrée ni `utilisateurs` ni `demandes_livraison`.
 4. Le membre 2 crée uniquement ses trois tables opérationnelles et leurs modèles/contrôleurs.
 5. Les deux membres n'écrivent pas dans le même contrôleur ou le même fichier de routes.
 6. Les noms de routes et les noms des vues sont annoncés avant leur intégration.
@@ -339,9 +339,9 @@ Organisation du squelette :
 - `app/controllers/ScreenController.php` : rendu temporaire des maquettes.
 - `app/data/preview.php` : données fictives centralisées.
 - `app/routes/client.php` : routes du membre 1.
-- `app/routes/operations.php` : routes du membre 2.
+- `app/routes/gestion.php` : routes du membre 2.
 - `app/views/layouts/main.php` et `app/views/shared/` : gabarit, menu et composants.
-- `app/views/auth/`, `client/`, `management/`, `courier/`, `public/` et `errors/` :
+- `app/views/authentification/`, `client/`, `gestion/`, `livreur/`, `public/` et `erreurs/` :
   contenus des écrans.
 - `public/assets/css/app.css` : style commun avec adaptation aux petits écrans.
 

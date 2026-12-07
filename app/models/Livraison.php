@@ -12,7 +12,7 @@ class Livraison {
 	}
 
     public function AllLivraison(){
-        $stmt = $this->db->query("SELECT * FROM livraison");
+        $stmt = $this->db->query("SELECT * FROM demandes_livraison");
         return $stmt->fetchAll();
     }
 
