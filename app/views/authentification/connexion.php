@@ -1,9 +1,12 @@
 <section class="card form-card narrow">
     <h2>Connexion</h2>
     <p>Un même compte pour accéder à l’espace correspondant à votre rôle.</p>
-    <form>
-        <fieldset disabled>
+    <form method="post" action="<?= $e($url('/connexion')) ?>">
+        <fieldset>
             <legend>Vos identifiants</legend>
+            <?php if (isset($_GET['erreur'])): ?>
+                <p class="notice failure" role="alert">Adresse e-mail ou mot de passe incorrect.</p>
+            <?php endif; ?>
             <label for="email">Adresse e-mail</label>
             <input id="email" name="email" type="email" autocomplete="email" required />
             <label for="password">Mot de passe</label>
@@ -17,6 +20,5 @@
             <button type="submit">Se connecter</button>
         </fieldset>
     </form>
-    <p class="muted">Formulaire de présentation. La connexion sera développée ensuite.</p>
     <a href="<?= $e($url('/inscription')) ?>">Créer un compte client →</a>
 </section>

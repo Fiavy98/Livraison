@@ -6,7 +6,7 @@ use flight\Engine;
 /** Écrans de préparation : aucune authentification ni écriture en base. */
 class ScreenController
 {
-    private Engine $app;
+    protected Engine $app;
     private array $statuses = [
         'EN_ATTENTE' => 'En attente',
         'ACCEPTEE' => 'Acceptée',
