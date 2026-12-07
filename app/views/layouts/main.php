@@ -26,6 +26,9 @@ $roleNames = [
     'management' => 'Espace gestionnaire',
     'courier' => 'Espace livreur',
 ];
+if (($_SESSION['utilisateur']['role'] ?? '') === 'ADMINISTRATEUR') {
+    $menus['management']['/admin/personnel'] = 'Personnel';
+}
 $icons = [
     '/' => 'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
     '/connexion' => 'M14 4h6v16h-6 M3 12h12 M10 7l5 5-5 5',
