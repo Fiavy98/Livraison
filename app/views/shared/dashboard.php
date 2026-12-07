@@ -44,4 +44,41 @@ $done = count(
     <h2>Demandes récentes</h2>
     <a class="button" href="<?= $e($url($role === 'client' ? '/client/livraisons/nouvelle' : '/gestion/demandes')) ?>"><?= $role === 'client' ? '+ Nouvelle demande' : 'Traiter les demandes →' ?></a>
 </div>
+<section class="card">
+    <form class="filters" method="get" action="<?= $e($currentPath) ?>">
+        <div>
+            <label for="dashboard-search">Rechercher une livraison</label>
+            <input id="dashboard-search" name="q" value="<?= $e($search ?? '') ?>" placeholder="Suivi, destinataire, destination…" />
+        </div>
+        <div>
+            <label for="dashboard-status">État</label>
+            <select id="dashboard-status" name="statut">
+                <option value="">Tous les états</option>
+                <?php foreach ($statuses as $value => $label): ?>
+                    <option value="<?= $e($value) ?>" <?= ($status ?? '') === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <button type="submit">Filtrer</button>
+        <a href="<?= $e($currentPath) ?>">Réinitialiser</a>
+    </form>
+</section>
 <?php require __DIR__ . '/table.php'; ?>
+<?php if (isset($totalPages) && $totalPages > 1): ?>
+    <nav class="pagination" aria-label="Pagination">
+        <?php
+        $paginationQuery = [];
+        if (($search ?? '') !== '') $paginationQuery['q'] = $search;
+        if (($status ?? '') !== '') $paginationQuery['statut'] = $status;
+        ?>
+        <?php if ($page > 1): ?>
+            <?php $paginationQuery['page'] = $page - 1; ?>
+            <a class="button secondary" href="<?= $e($currentPath . '?' . http_build_query($paginationQuery)) ?>">← Précédent</a>
+        <?php endif; ?>
+        <span>Page <?= (int) $page ?> sur <?= (int) $totalPages ?></span>
+        <?php if ($page < $totalPages): ?>
+            <?php $paginationQuery['page'] = $page + 1; ?>
+            <a class="button" href="<?= $e($currentPath . '?' . http_build_query($paginationQuery)) ?>">Suivant →</a>
+        <?php endif; ?>
+    </nav>
+<?php endif; ?>

@@ -29,6 +29,23 @@
     <?php endif; ?>
 </div>
 <?php require __DIR__ . '/table.php'; ?>
-<p class="muted">
-    Jeu d’exemple affiché en entier. La pagination sera reliée aux données lors du développement.
-</p>
+<?php if (isset($totalPages) && $totalPages > 1): ?>
+    <nav class="pagination" aria-label="Pagination">
+        <?php
+        $paginationQuery = [];
+        if (($search ?? '') !== '') $paginationQuery['q'] = $search;
+        if (($status ?? '') !== '') $paginationQuery['statut'] = $status;
+        ?>
+        <?php if ($page > 1): ?>
+            <?php $paginationQuery['page'] = $page - 1; ?>
+            <a class="button secondary" href="<?= $e($currentPath . '?' . http_build_query($paginationQuery)) ?>">← Précédent</a>
+        <?php endif; ?>
+
+        <span>Page <?= (int) $page ?> sur <?= (int) $totalPages ?></span>
+
+        <?php if ($page < $totalPages): ?>
+            <?php $paginationQuery['page'] = $page + 1; ?>
+            <a class="button" href="<?= $e($currentPath . '?' . http_build_query($paginationQuery)) ?>">Suivant →</a>
+        <?php endif; ?>
+    </nav>
+<?php endif; ?>

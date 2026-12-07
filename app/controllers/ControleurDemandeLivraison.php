@@ -122,8 +122,30 @@ class ControleurDemandeLivraison extends ControleurBase
 			$params[] = $needle;
 			$params[] = $needle;
 		}
-		$sql .= ' ORDER BY d.date_creation DESC';
+		$countSql = 'SELECT COUNT(*) FROM demandes_livraison d WHERE d.id_client = ?';
+		$countParams = [$userId];
+		if (in_array($status, ['EN_ATTENTE','ACCEPTEE','REFUSEE','ANNULEE','AFFECTEE','RECUPEREE','EN_TRANSIT','LIVREE','ECHEC'], true)) {
+			$countSql .= ' AND d.etat = ?';
+			$countParams[] = $status;
+		}
+		if ($search !== '') {
+			$countSql .= ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
+			$needle = '%' . $search . '%';
+			$countParams[] = $needle;
+			$countParams[] = $needle;
+			$countParams[] = $needle;
+		}
+		$countStatement = $this->app->db()->prepare($countSql);
+		$countStatement->execute($countParams);
+		$totalRows = (int) $countStatement->fetchColumn();
 
+		$perPage = 10;
+		$page = max(1, (int) ($query->page ?? 1));
+		$totalPages = max(1, (int) ceil($totalRows / $perPage));
+		$page = min($page, $totalPages);
+		$offset = ($page - 1) * $perPage;
+
+		$sql .= ' ORDER BY d.date_creation DESC LIMIT ' . $perPage . ' OFFSET ' . $offset;
 		$statement = $this->app->db()->prepare($sql);
 		$statement->execute($params);
 		$rows = [];
@@ -135,7 +157,7 @@ class ControleurDemandeLivraison extends ControleurBase
 			'client/liste_livraisons',
 			'Mes livraisons',
 			'client',
-			compact('rows', 'search', 'status')
+			compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage')
 		);
 	}
 

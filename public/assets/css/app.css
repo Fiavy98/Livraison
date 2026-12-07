@@ -1543,3 +1543,16 @@ dd {
         transform: none;
     }
 }
+
+/* Pagination */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 22px 0 8px;
+}
+.pagination span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}

@@ -11,6 +11,7 @@ class ScreenController
         'EN_ATTENTE' => 'En attente',
         'ACCEPTEE' => 'Acceptée',
         'REFUSEE' => 'Refusée',
+        'ANNULEE' => 'Annulée',
         'AFFECTEE' => 'Affectée',
         'RECUPEREE' => 'Récupérée',
         'EN_TRANSIT' => 'En transit',
@@ -169,6 +170,12 @@ class ScreenController
                         ) !== false);
             }),
         );
+        $totalRows = count($rows);
+        $perPage = 10;
+        $page = max(1, (int) ($query->page ?? 1));
+        $totalPages = max(1, (int) ceil($totalRows / $perPage));
+        $page = min($page, $totalPages);
+        $rows = array_slice($rows, ($page - 1) * $perPage, $perPage);
         $titles = [
             'client' => 'Mes livraisons',
             'management' => 'Demandes à traiter',
@@ -182,7 +189,7 @@ class ScreenController
             ][$role],
             $operational ? 'Livraisons opérationnelles' : $titles[$role],
             $role,
-            compact('rows', 'search', 'status', 'operational'),
+            compact('rows', 'search', 'status', 'operational', 'page', 'totalPages', 'totalRows', 'perPage'),
         );
     }
 

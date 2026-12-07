@@ -31,7 +31,9 @@
 <section class="card">
     <h2>Actions</h2>
     <div class="actions">
-        <?php if ( $role === 'client' && $row['status'] === 'EN_ATTENTE' ): ?>
+        <?php if (isset($_GET['annulation']) && $_GET['annulation'] === 'succes'): ?>
+            <p class="notice success" role="status">La demande a été annulée.</p>
+        <?php elseif ( $role === 'client' && $row['status'] === 'EN_ATTENTE' ): ?>
             <?php if (isset($_GET['annulation']) && $_GET['annulation'] === 'succes'): ?>
                 <p class="notice success" role="status">La demande a été annulée.</p>
             <?php elseif (isset($_GET['erreur'])): ?>
