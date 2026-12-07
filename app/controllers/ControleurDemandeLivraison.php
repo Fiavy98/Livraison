@@ -36,6 +36,9 @@ class ControleurDemandeLivraison extends ControleurBase
 
 		if ($collecte === '' || $destination === '' || $destinataire === ''
 			|| $telephone === '' || $description === ''
+			|| mb_strlen($collecte) > 500 || mb_strlen($destination) > 500
+			|| mb_strlen($destinataire) > 100 || mb_strlen($description) > 1000
+			|| mb_strlen($commentaire) > 500
 			|| !preg_match('/^[0-9+(). -]{7,30}$/', $telephone)) {
 			$this->app->redirect('/client/livraisons/nouvelle?erreur=champs');
 			return;
@@ -49,8 +52,15 @@ class ControleurDemandeLivraison extends ControleurBase
 			}
 			$poidsValue = (float) $poids;
 		}
+		$date = $dateSouhaitee !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dateSouhaitee) : false;
+		if ($dateSouhaitee !== '' && ($date === false || $date->format('Y-m-d') !== $dateSouhaitee)) {
+			$this->app->redirect('/client/livraisons/nouvelle?erreur=date');
+			return;
+		}
 
+		$db = $this->app->db();
 		try {
+			$db->beginTransaction();
 			do {
 				$code = 'LIV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 				$check = $this->app->db()->prepare('SELECT id FROM demandes_livraison WHERE code_suivi = ? LIMIT 1');
@@ -85,7 +95,11 @@ class ControleurDemandeLivraison extends ControleurBase
 				 VALUES (?, NULL, ?, ?, ?)'
 			);
 			$historique->execute([$demandeId, 'EN_ATTENTE', $userId, 'Demande créée par le client.']);
+			$db->commit();
 		} catch (\Throwable $exception) {
+			if ($db->inTransaction()) {
+				$db->rollBack();
+			}
 			$this->app->redirect('/client/livraisons/nouvelle?erreur=serveur');
 			return;
 		}
@@ -140,7 +154,7 @@ class ControleurDemandeLivraison extends ControleurBase
 		$totalRows = (int) $countStatement->fetchColumn();
 
 		$perPage = 10;
-		$page = max(1, (int) ($query->page ?? 1));
+		$page = max(1, is_scalar($query->page) ? (int) $query->page : 1);
 		$totalPages = max(1, (int) ceil($totalRows / $perPage));
 		$page = min($page, $totalPages);
 		$offset = ($page - 1) * $perPage;

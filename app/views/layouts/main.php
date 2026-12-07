@@ -11,9 +11,14 @@ $menus = [
         '/gestion' => 'Vue d’ensemble',
         '/gestion/demandes' => 'Demandes à traiter',
         '/gestion/livraisons' => 'Livraisons',
+        '/gestion/livraisons/historique' => 'Livraisons terminées',
         '/gestion/livreurs' => 'Livreurs',
     ],
-    'courier' => ['/livreur/missions' => 'Mes missions'],
+    'courier' => [
+        '/livreur/tableau-de-bord' => 'Vue d’ensemble',
+        '/livreur/missions' => 'Mes missions',
+        '/livreur/missions/historique' => 'Historique',
+    ],
 ];
 $roleNames = [
     'public' => 'Bienvenue',
@@ -81,7 +86,7 @@ $icons = [
                                 stroke-linejoin="round"
                                 aria-hidden="true"
                             >
-                                <path d="<?= $e($icons[$path]) ?>" />
+                                <path d="<?= $e($icons[$path] ?? $icons['/client']) ?>" />
                             </svg>
                             <?= $e($label) ?>
                         </a>

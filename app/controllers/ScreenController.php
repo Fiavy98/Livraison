@@ -55,6 +55,13 @@ class ScreenController
         string $role = 'public',
         array $data = []
     ): void {
+        if (in_array($view, ['client/detail_livraison', 'gestion/detail_demande', 'livreur/detail_mission'], true)) {
+            $statement = $this->app->db()->prepare(
+                'SELECT nom_personne_reception, motif_echec, date_livraison FROM resultats_livraison WHERE id_demande_livraison = ?'
+            );
+            $statement->execute([(int) $data['row']['id']]);
+            $data['preuve'] = $statement->fetch(\PDO::FETCH_ASSOC);
+        }
         $data += [
             'title' => $title,
             'role' => $role,

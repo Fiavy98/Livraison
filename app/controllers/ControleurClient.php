@@ -60,7 +60,7 @@ class ControleurClient extends ControleurBase
 		$totalRows = (int) $countStatement->fetchColumn();
 
 		$perPage = 10;
-		$page = max(1, (int) ($query->page ?? 1));
+		$page = max(1, is_scalar($query->page) ? (int) $query->page : 1);
 		$totalPages = max(1, (int) ceil($totalRows / $perPage));
 		$page = min($page, $totalPages);
 		$offset = ($page - 1) * $perPage;
@@ -81,7 +81,16 @@ class ControleurClient extends ControleurBase
 			];
 		}
 
-		$this->render('client/tableau_de_bord', 'Tableau de bord', 'client', compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage'));
+		$stats = $this->app->db()->prepare(
+			"SELECT
+			 COALESCE(SUM(CASE WHEN etat = 'EN_ATTENTE' THEN 1 ELSE 0 END), 0) AS pending,
+			 COALESCE(SUM(CASE WHEN etat IN ('ACCEPTEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT') THEN 1 ELSE 0 END), 0) AS active,
+			 COALESCE(SUM(CASE WHEN etat IN ('LIVREE', 'ECHEC') THEN 1 ELSE 0 END), 0) AS done
+			 FROM demandes_livraison WHERE id_client = ?"
+		);
+		$stats->execute([$userId]);
+		$statistiques = $stats->fetch(\PDO::FETCH_ASSOC);
+		$this->render('client/tableau_de_bord', 'Tableau de bord', 'client', compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage', 'statistiques'));
 	}
 
 	public function profil(): void { parent::profile(); }

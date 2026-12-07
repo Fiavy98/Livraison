@@ -83,7 +83,15 @@ class ControleurLivreur extends ControleurBase
 			$sql .= ' AND d.etat = ?';
 			$params[] = $status;
 		}
-		$sql .= ' ORDER BY d.date_creation DESC, d.id DESC';
+		$count = $this->app->db()->prepare('SELECT COUNT(*) FROM (' . $sql . ') missions');
+		$count->execute($params);
+		$totalRows = (int) $count->fetchColumn();
+		$perPage = 10;
+		$totalPages = max(1, (int) ceil($totalRows / $perPage));
+		$page = is_scalar($query->page) ? (int) $query->page : 1;
+		$page = min($totalPages, max(1, $page));
+		$offset = ($page - 1) * $perPage;
+		$sql .= ' ORDER BY d.date_creation DESC, d.id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset;
 
 		$statement = $this->app->db()->prepare($sql);
 		$statement->execute($params);
@@ -92,7 +100,7 @@ class ControleurLivreur extends ControleurBase
 
 		$titre = $historique ? 'Historique de mes missions' : 'Mes missions';
 		$this->render('livreur/liste_missions', $titre, 'courier',
-			compact('rows', 'search', 'status', 'nomLivreur'));
+			compact('rows', 'search', 'status', 'nomLivreur', 'page', 'perPage', 'totalRows', 'totalPages'));
 	}
 	public function detailMission($id): void
 	{

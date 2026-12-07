@@ -72,6 +72,19 @@
         <?php endif; ?>
     </div>
 </section>
+<?php if (!empty($preuve)): ?>
+    <section class="card">
+        <h2>Résultat de la livraison</h2>
+        <dl>
+            <?php if ($row['status'] === 'LIVREE'): ?>
+                <dt>Reçu par</dt><dd><?= $e($preuve['nom_personne_reception']) ?></dd>
+                <dt>Date de remise</dt><dd><?= $e($preuve['date_livraison']) ?></dd>
+            <?php elseif ($row['status'] === 'ECHEC'): ?>
+                <dt>Motif de l’échec</dt><dd><?= $e($preuve['motif_echec']) ?></dd>
+            <?php endif; ?>
+        </dl>
+    </section>
+<?php endif; ?>
 <section class="card">
     <h2>Historique de la livraison</h2>
     <ol class="timeline">
