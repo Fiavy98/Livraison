@@ -4,7 +4,52 @@ namespace app\controllers;
 
 class ControleurGestion extends ControleurBase
 {
-	public function tableauDeBord(): void { parent::dashboard('management'); }
+	public function tableauDeBord(): void
+	{
+		// Les indicateurs portent sur toutes les demandes, même lorsqu'un filtre est actif.
+		$statistiques = $this->app->db()->query(
+			"SELECT
+				COALESCE(SUM(CASE WHEN etat = 'EN_ATTENTE' THEN 1 ELSE 0 END), 0) AS pending,
+				COALESCE(SUM(CASE WHEN etat IN ('ACCEPTEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT') THEN 1 ELSE 0 END), 0) AS active,
+				COALESCE(SUM(CASE WHEN etat IN ('LIVREE', 'ECHEC') THEN 1 ELSE 0 END), 0) AS done
+			 FROM demandes_livraison"
+		)->fetch(\PDO::FETCH_ASSOC);
+
+		$query = $this->app->request()->query;
+		$search = is_string($query->q) ? trim($query->q) : '';
+		$status = is_string($query->statut) ? trim($query->statut) : '';
+		$etats = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'ANNULEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT', 'LIVREE', 'ECHEC'];
+		if (!in_array($status, $etats, true)) {
+			$status = '';
+		}
+
+		$sql = 'SELECT d.id, d.code_suivi AS tracking_code,
+				d.nom_destinataire AS recipient_name,
+				d.adresse_destination AS destination_address,
+				d.etat AS status, d.date_creation AS created_at,
+				u.nom AS courier_name
+			FROM demandes_livraison d
+			LEFT JOIN affectations_livraison a ON a.id_demande_livraison = d.id AND a.est_active = 1
+			LEFT JOIN utilisateurs u ON u.id = a.id_livreur
+			WHERE 1 = 1';
+		$params = [];
+		if ($search !== '') {
+			$sql .= ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
+			$terme = '%' . $search . '%';
+			array_push($params, $terme, $terme, $terme);
+		}
+		if ($status !== '') {
+			$sql .= ' AND d.etat = ?';
+			$params[] = $status;
+		}
+		$sql .= ' ORDER BY d.date_creation DESC, d.id DESC LIMIT 10';
+		$statement = $this->app->db()->prepare($sql);
+		$statement->execute($params);
+		$rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+
+		$this->render('gestion/tableau_de_bord', 'Tableau de bord', 'management',
+			compact('rows', 'search', 'status', 'statistiques'));
+	}
 	public function listeDemandes(): void 
 	{ 
 	$sql = '
