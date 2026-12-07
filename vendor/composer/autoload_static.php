@@ -35,6 +35,7 @@ class ComposerStaticInit4b3a253f57d31d773b6986822b8dc6cf
         'flight\\' =>
         array (
             0 => __DIR__ . '/..' . '/flightphp/runway/src',
+            1 => __DIR__ . '/..' . '/flightphp/core/flight',
         ),
         'Tracy\\' =>
         array (
@@ -53,6 +54,7 @@ class ComposerStaticInit4b3a253f57d31d773b6986822b8dc6cf
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'Flight' => __DIR__ . '/..' . '/flightphp/core/flight/Flight.php',
         'Nette\\ArgumentOutOfRangeException' => __DIR__ . '/..' . '/nette/utils/src/exceptions.php',
         'Nette\\DeprecatedException' => __DIR__ . '/..' . '/nette/utils/src/exceptions.php',
         'Nette\\DirectoryNotFoundException' => __DIR__ . '/..' . '/nette/utils/src/exceptions.php',
