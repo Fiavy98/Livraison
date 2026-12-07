@@ -23,7 +23,8 @@
     </form>
 </section>
 <div class="section-heading">
-    <h2><?= count($rows) ?> résultat<?= count($rows) > 1 ? 's' : '' ?></h2>
+    <?php $nombreResultats = $totalRows ?? count($rows); ?>
+    <h2><?= $nombreResultats ?> résultat<?= $nombreResultats > 1 ? 's' : '' ?></h2>
     <?php if ($role === 'client'): ?>
         <a class="button" href="<?= $e($url('/client/livraisons/nouvelle')) ?>">+ Nouvelle demande</a>
     <?php endif; ?>

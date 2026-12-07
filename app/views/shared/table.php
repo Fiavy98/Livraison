@@ -8,7 +8,7 @@
 <?php else: ?>
     <div class="table-wrap">
         <table>
-            <caption class="sr-only"><?= $e($title) ?> — livraisons d’exemple</caption>
+            <caption class="sr-only"><?= $e($title) ?> — livraisons</caption>
             <thead>
                 <tr>
                     <th scope="col">N° de suivi</th>

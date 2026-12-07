@@ -50,40 +50,74 @@ class ControleurGestion extends ControleurBase
 		$this->render('gestion/tableau_de_bord', 'Tableau de bord', 'management',
 			compact('rows', 'search', 'status', 'statistiques'));
 	}
-	public function listeDemandes(): void 
-	{ 
-	$sql = '
-    SELECT
-        d.id,
-        d.code_suivi AS tracking_code,
-        d.nom_destinataire AS recipient_name,
-        d.adresse_destination AS destination_address,
-        d.etat AS status,
-        d.date_creation AS created_at,
-        u.nom AS courier_name
-    FROM demandes_livraison d
-    LEFT JOIN affectations_livraison a
-        ON a.id_demande_livraison = d.id
-        AND a.est_active = 1
-    LEFT JOIN utilisateurs u
-        ON u.id = a.id_livreur
-    ORDER BY d.date_creation DESC, d.id DESC
-';
+	public function listeDemandes(): void
+	{
+		$this->afficherListe('toutes');
+	}
 
-		$statement = $this->app->db()->query($sql);
+	public function demandesEnAttente(): void
+	{
+		$this->afficherListe('attente');
+	}
+
+	private function afficherListe(string $type): void
+	{
+		$query = $this->app->request()->query;
+		$search = is_string($query->q) ? trim($query->q) : '';
+		$status = is_string($query->statut) ? trim($query->statut) : '';
+		$etats = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'ANNULEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT', 'LIVREE', 'ECHEC'];
+		if (!in_array($status, $etats, true)) {
+			$status = '';
+		}
+
+		$from = ' FROM demandes_livraison d
+			LEFT JOIN affectations_livraison a ON a.id_demande_livraison = d.id AND a.est_active = 1
+			LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE 1 = 1';
+		if ($type === 'attente') {
+			$from .= " AND d.etat = 'EN_ATTENTE'";
+		} elseif ($type === 'en_cours') {
+			$from .= " AND d.etat IN ('ACCEPTEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT')";
+		} elseif ($type === 'historique') {
+			$from .= " AND d.etat IN ('LIVREE', 'ECHEC')";
+		}
+
+		$params = [];
+		if ($search !== '') {
+			$from .= ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
+			$terme = '%' . $search . '%';
+			array_push($params, $terme, $terme, $terme);
+		}
+		if ($status !== '') {
+			$from .= ' AND d.etat = ?';
+			$params[] = $status;
+		}
+
+		// Compter avant de limiter les résultats pour calculer la pagination.
+		$count = $this->app->db()->prepare('SELECT COUNT(*)' . $from);
+		$count->execute($params);
+		$totalRows = (int) $count->fetchColumn();
+		$perPage = 10;
+		$totalPages = max(1, (int) ceil($totalRows / $perPage));
+		$pageParam = $query->page;
+		$page = is_scalar($pageParam) ? (int) $pageParam : 1;
+		$page = min($totalPages, max(1, $page));
+		$offset = ($page - 1) * $perPage;
+
+		$sql = 'SELECT d.id, d.code_suivi AS tracking_code,
+			d.nom_destinataire AS recipient_name, d.adresse_destination AS destination_address,
+			d.etat AS status, d.date_creation AS created_at, u.nom AS courier_name'
+			. $from . ' ORDER BY d.date_creation DESC, d.id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset;
+		$statement = $this->app->db()->prepare($sql);
+		$statement->execute($params);
 		$rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-
-		$this ->render
-		('gestion/liste_demandes',
-		'Demandes a traiter',
-		'management',
-		[
-			'rows' => $rows,
-			'search' =>'',
-			'status'=>'',
-		]
-
-		);
+		$titres = [
+			'toutes' => 'Demandes à traiter',
+			'attente' => 'Demandes en attente',
+			'en_cours' => 'Livraisons opérationnelles',
+			'historique' => 'Livraisons terminées',
+		];
+		$this->render('gestion/liste_demandes', $titres[$type], 'management',
+			compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage'));
 	}
 	public function detailDemande($id): void
 {
@@ -313,6 +347,6 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
 
     $this->app->redirect('/gestion/demandes/' . $id . '?succes=etat');
 }
-	public function listeLivraisons(): void { parent::deliveries('management', true); }
-	public function historiqueLivraisons(): void { parent::deliveries('management', true); }
+	public function listeLivraisons(): void { $this->afficherListe('en_cours'); }
+	public function historiqueLivraisons(): void { $this->afficherListe('historique'); }
 }

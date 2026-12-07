@@ -12,7 +12,7 @@ $router->group('/gestion', function (Router $router) {
     $router->get('', [ControleurGestion::class, 'tableauDeBord'], false, 'gestion_tableau_de_bord');
     $router->get('/tableau-de-bord', [ControleurGestion::class, 'tableauDeBord'], false, 'gestion_tableau_de_bord_detaille');
     $router->get('/demandes', [ControleurGestion::class, 'listeDemandes'], false, 'gestion_demandes');
-    $router->get('/demandes/en-attente', [ControleurGestion::class, 'listeDemandes'], false, 'gestion_demandes_en_attente');
+    $router->get('/demandes/en-attente', [ControleurGestion::class, 'demandesEnAttente'], false, 'gestion_demandes_en_attente');
     $router->get('/demandes/@id:[0-9]+', [ControleurGestion::class, 'detailDemande'], false, 'gestion_detail_demande');
     $router->post('/demandes/@id:[0-9]+/accepter', [ControleurGestion::class, 'accepterDemande'], false, 'gestion_accepter_demande');
     $router->post('/demandes/@id:[0-9]+/refuser', [ControleurGestion::class, 'refuserDemande'], false, 'gestion_refuser_demande');
