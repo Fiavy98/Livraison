@@ -4,6 +4,9 @@
     <form method="post" action="<?= $e($url('/connexion')) ?>">
         <fieldset>
             <legend>Vos identifiants</legend>
+            <?php if (isset($_GET['inscription']) && $_GET['inscription'] === 'succes'): ?>
+                <p class="notice success" role="status">Votre compte client a été créé avec succès.</p>
+            <?php endif; ?>
             <?php if (isset($_GET['erreur'])): ?>
                 <p class="notice failure" role="alert">Adresse e-mail ou mot de passe incorrect.</p>
             <?php endif; ?>

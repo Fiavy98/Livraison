@@ -15,5 +15,6 @@ $router->group('', function (Router $router) {
     $router->get('/erreurs/403', [ControleurErreur::class, 'accesInterdit'], false, 'erreur_403');
     $router->get('/erreurs/404', [ControleurErreur::class, 'pageIntrouvable'], false, 'erreur_404');
     $router->get('/erreurs/500', [ControleurErreur::class, 'erreurServeur'], false, 'erreur_500');
+    $router->post('/inscription', [ControleurAuthentification::class, 'traiterInscription'], false, 'traiter_inscription');
 }, [SecurityHeadersMiddleware::class]);
 
