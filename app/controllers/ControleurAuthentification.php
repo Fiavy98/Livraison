@@ -11,7 +11,7 @@ class ControleurAuthentification extends ControleurBase
 
 	public function traiterConnexion(): void
 	{
-		$email = trim((string) $this->app->request()->data->email);
+		$email = mb_strtolower(trim((string) $this->app->request()->data->email));
 		$password = (string) $this->app->request()->data->password;
 
 		if ($email === '' || $password === '') {
@@ -40,7 +40,10 @@ class ControleurAuthentification extends ControleurBase
 		if (session_status() !== PHP_SESSION_ACTIVE) {
 			session_start();
 		}
+		session_regenerate_id(true);
+		unset($utilisateur['mot_de_passe_chiffre']);
 		$_SESSION['utilisateur'] = $utilisateur;
+		$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
 		$role = strtoupper((string) $utilisateur['role']);
 		$destinations = [
@@ -51,6 +54,17 @@ class ControleurAuthentification extends ControleurBase
 		];
 
 		$this->app->redirect($destinations[$role] ?? '/connexion?erreur=role');
+	}
+
+	public function deconnexion(): void
+	{
+		$_SESSION = [];
+		if (ini_get('session.use_cookies')) {
+			$params = session_get_cookie_params();
+			setcookie(session_name(), '', time() - 3600, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+		}
+		session_destroy();
+		$this->app->redirect('/connexion?deconnexion=succes');
 	}
 
 	public function traiterInscription(): void

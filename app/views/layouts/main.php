@@ -87,6 +87,12 @@ $icons = [
                         </a>
                     <?php endforeach; ?>
                 </nav>
+                <?php if (isset($_SESSION['utilisateur'])): ?>
+                    <form method="post" action="<?= $e($url('/deconnexion')) ?>" class="logout-form">
+                        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                        <button type="submit" class="secondary">Se déconnecter</button>
+                    </form>
+                <?php endif; ?>
             </aside>
             <main id="contenu" tabindex="-1">
                 <div class="page-heading">

@@ -6,6 +6,7 @@
     <?php endif; ?>
 
     <form method="post" action="<?= $e($url('/client/mot-de-passe')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
         <fieldset>
             <legend>Sécurité</legend>
             <label for="current-password">Mot de passe actuel</label>

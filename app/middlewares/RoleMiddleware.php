@@ -21,6 +21,19 @@ abstract class RoleMiddleware
         }
 
         $utilisateur = $_SESSION['utilisateur'] ?? null;
+        if (is_array($utilisateur) && !empty($utilisateur['id'])) {
+            $statement = $this->app->db()->prepare(
+                'SELECT id, nom, courriel, telephone, role, est_actif FROM utilisateurs WHERE id = ?'
+            );
+            $statement->execute([(int) $utilisateur['id']]);
+            $utilisateur = $statement->fetch(\PDO::FETCH_ASSOC);
+            if ($utilisateur && (int) $utilisateur['est_actif'] === 1) {
+                $_SESSION['utilisateur'] = $utilisateur;
+            } else {
+                unset($_SESSION['utilisateur']);
+                $utilisateur = null;
+            }
+        }
         $role = is_array($utilisateur)
             ? strtoupper((string) ($utilisateur['role'] ?? ''))
             : '';

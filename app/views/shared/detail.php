@@ -45,7 +45,8 @@
                 <p class="notice failure" role="alert">La demande ne peut pas être annulée.</p>
             <?php else: ?>
                 <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/annuler')) ?>">
-                    <button type="submit" class="danger" onclick="return confirm('Annuler cette demande ?')">Annuler la demande</button>
+                    <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                    <button type="submit" class="danger">Annuler la demande</button>
                 </form>
             <?php endif; ?>
         <?php elseif ( $role === 'management' && $row['status'] === 'EN_ATTENTE' ): ?>
