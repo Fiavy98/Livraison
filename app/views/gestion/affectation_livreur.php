@@ -2,13 +2,26 @@
     <h2><?= $e($row['tracking_code']) ?></h2>
     <p><?= $e($row['pickup_address']) ?> → <?= $e($row['destination_address']) ?></p>
     <?php if ($row['status'] === 'ACCEPTEE'): ?>
-        <form>
-            <fieldset disabled>
+        <?php
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        ?>
+
+        <?php if (isset($_GET['erreur'])): ?>
+            <p class="notice failure" role="alert">
+                L’affectation a échoué. Vérifiez la demande et le livreur.
+            </p>
+        <?php endif; ?>
+
+        <form method="post" action="<?= $e($url('/gestion/demandes/' . $row['id'] . '/affecter')) ?>">
+            <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+            <fieldset>
                 <legend>Choisir un livreur disponible</legend>
                 <label for="courier">Livreur</label>
                 <select id="courier" name="courier_id" required>
                     <option value="">Sélectionner un livreur</option>
-                   <?php foreach ($livreurs as $livreur): ?>
+                    <?php foreach ($livreurs as $livreur): ?>
                         <option value="<?= $e($livreur['id']) ?>"><?= $e($livreur['name']) ?></option>
                     <?php endforeach; ?>
                 </select>

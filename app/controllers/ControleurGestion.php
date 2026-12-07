@@ -184,6 +184,90 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
 
 
 	}
+
+	public function enregistrerAffectation($id): void
+{
+    $id = (int) $id;
+    $donnees = $this->app->request()->data;
+    $jeton = $donnees->csrf_token;
+
+    if (
+        !is_string($jeton)
+        || !isset($_SESSION['csrf_token'])
+        || !hash_equals($_SESSION['csrf_token'], $jeton)
+    ) {
+        $this->error(403);
+        return;
+    }
+
+    $idGestionnaire = (int) ($_SESSION['utilisateur']['id'] ?? 0);
+    $idLivreur = filter_var($donnees->courier_id, FILTER_VALIDATE_INT);
+
+    if ($idGestionnaire <= 0 || $idLivreur === false || $idLivreur <= 0) {
+        $this->app->redirect('/gestion/demandes/' . $id . '/affecter?erreur=affectation');
+        return;
+    }
+
+    $db = $this->app->db();
+
+    try {
+        $db->beginTransaction();
+
+        // Vérifier que le livreur existe et que son compte est actif.
+        $livreur = $db->prepare(
+            "SELECT id FROM utilisateurs
+             WHERE id = ? AND role = 'LIVREUR' AND est_actif = 1"
+        );
+        $livreur->execute([$idLivreur]);
+
+        if ($livreur->fetch() === false) {
+            throw new \RuntimeException('Livreur indisponible.');
+        }
+
+        // Changer uniquement une demande encore acceptée.
+        $demande = $db->prepare(
+            "UPDATE demandes_livraison
+             SET etat = 'AFFECTEE', date_modification = CURRENT_TIMESTAMP
+             WHERE id = ? AND etat = 'ACCEPTEE'"
+        );
+        $demande->execute([$id]);
+
+        if ($demande->rowCount() !== 1) {
+            throw new \RuntimeException('La demande ne peut pas être affectée.');
+        }
+
+        $affectation = $db->prepare(
+            'INSERT INTO affectations_livraison
+                (id_demande_livraison, id_livreur, id_gestionnaire, est_active)
+             VALUES (?, ?, ?, 1)'
+        );
+        $affectation->execute([$id, $idLivreur, $idGestionnaire]);
+
+        $historique = $db->prepare(
+            'INSERT INTO historique_etats_livraison
+                (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $historique->execute([
+            $id,
+            'ACCEPTEE',
+            'AFFECTEE',
+            $idGestionnaire,
+            'Livreur affecté à la demande.',
+        ]);
+
+        $db->commit();
+    } catch (\Throwable $exception) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+
+        $this->app->redirect('/gestion/demandes/' . $id . '/affecter?erreur=affectation');
+        return;
+    }
+
+    $this->app->redirect('/gestion/demandes/' . $id . '?succes=etat');
+}
 	public function listeLivraisons(): void { parent::deliveries('management', true); }
 	public function historiqueLivraisons(): void { parent::deliveries('management', true); }
 }

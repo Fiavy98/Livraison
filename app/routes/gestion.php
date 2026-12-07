@@ -17,6 +17,7 @@ $router->group('/gestion', function (Router $router) {
     $router->post('/demandes/@id:[0-9]+/accepter', [ControleurGestion::class, 'accepterDemande'], false, 'gestion_accepter_demande');
     $router->post('/demandes/@id:[0-9]+/refuser', [ControleurGestion::class, 'refuserDemande'], false, 'gestion_refuser_demande');
     $router->get('/demandes/@id:[0-9]+/affecter', [ControleurGestion::class, 'affecterLivreur'], false, 'gestion_affecter_livreur');
+    $router->post('/demandes/@id:[0-9]+/affecter', [ControleurGestion::class, 'enregistrerAffectation']);
     $router->get('/livreurs', [ControleurGestion::class, 'listeLivreurs'], false, 'gestion_livreurs');
     $router->get('/livraisons', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons');
     $router->get('/livraisons/en-cours', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons_en_cours');
