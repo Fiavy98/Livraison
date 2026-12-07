@@ -98,10 +98,114 @@ class ControleurLivreur extends ControleurBase
 
 		$this->render('livreur/detail_mission', 'Détail ' . $row['tracking_code'], 'courier', ['row' => $row]);
 	}
-	public function mettreAJourMission($id): void { parent::updateMission($id); }
-	public function confirmerCollecte($id): void { parent::updateMission($id); }
-	public function demarrerTransport($id): void { parent::updateMission($id); }
-	public function confirmerLivraison($id): void { parent::updateMission($id); }
-	public function signalerEchec($id): void { parent::updateMission($id); }
+	private const TRANSITIONS_MISSION = [
+		'AFFECTEE' => ['RECUPEREE'],
+		'RECUPEREE' => ['EN_TRANSIT'],
+		'EN_TRANSIT' => ['LIVREE', 'ECHEC'],
+	];
+
+	private function missionAffectee(int $id): ?array
+	{
+		$idLivreur = (int) ($_SESSION['utilisateur']['id'] ?? 0);
+		$statement = $this->app->db()->prepare(
+			'SELECT d.id, d.code_suivi AS tracking_code, d.etat AS status
+			 FROM demandes_livraison d
+			 JOIN affectations_livraison a ON a.id_demande_livraison = d.id
+			 WHERE d.id = ? AND a.id_livreur = ? AND a.est_active = 1'
+		);
+		$statement->execute([$id, $idLivreur]);
+		$row = $statement->fetch(\PDO::FETCH_ASSOC);
+		return $row === false ? null : $row;
+	}
+
+	public function mettreAJourMission($id): void
+	{
+		$row = $this->missionAffectee((int) $id);
+		if ($row === null) {
+			$this->error(404);
+			return;
+		}
+		$nextStatuses = self::TRANSITIONS_MISSION[$row['status']] ?? [];
+		if (!$nextStatuses) {
+			$this->app->redirect('/livreur/missions/' . (int) $id);
+			return;
+		}
+		if (empty($_SESSION['csrf_token'])) {
+			$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+		}
+		$this->render('livreur/mise_a_jour_mission', 'Mettre à jour la mission', 'courier', compact('row', 'nextStatuses'));
+	}
+
+	public function enregistrerAvancement($id): void
+	{
+		$id = (int) $id;
+		$data = $this->app->request()->data;
+		if (!is_string($data->csrf_token) || !isset($_SESSION['csrf_token'])
+			|| !hash_equals($_SESSION['csrf_token'], $data->csrf_token)) {
+			$this->error(403);
+			return;
+		}
+		$row = $this->missionAffectee($id);
+		if ($row === null) {
+			$this->error(404);
+			return;
+		}
+		$status = is_string($data->status) ? $data->status : '';
+		$note = is_string($data->note) ? trim($data->note) : '';
+		$received = is_string($data->received_by_name) ? trim($data->received_by_name) : '';
+		$delivered = is_string($data->delivered_at) ? trim($data->delivered_at) : '';
+		$reason = is_string($data->failure_reason) ? trim($data->failure_reason) : '';
+		$date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $delivered);
+		$validDate = $date !== false && $date->format('Y-m-d\TH:i') === $delivered;
+		if (!in_array($status, self::TRANSITIONS_MISSION[$row['status']] ?? [], true)
+			|| ($status === 'LIVREE' && ($received === '' || !$validDate))
+			|| ($status === 'ECHEC' && $reason === '')) {
+			$this->app->redirect('/livreur/missions/' . $id . '/maj?erreur=validation');
+			return;
+		}
+
+		$db = $this->app->db();
+		$idLivreur = (int) $_SESSION['utilisateur']['id'];
+		try {
+			$db->beginTransaction();
+			$update = $db->prepare(
+				'UPDATE demandes_livraison SET etat = ?, date_modification = CURRENT_TIMESTAMP
+				 WHERE id = ? AND etat = ? AND EXISTS
+				 (SELECT 1 FROM affectations_livraison WHERE id_demande_livraison = ? AND id_livreur = ? AND est_active = 1)'
+			);
+			$update->execute([$status, $id, $row['status'], $id, $idLivreur]);
+			if ($update->rowCount() !== 1) {
+				throw new \RuntimeException('Mission modifiée ou inaccessible.');
+			}
+			$history = $db->prepare(
+				'INSERT INTO historique_etats_livraison
+				 (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire)
+				 VALUES (?, ?, ?, ?, ?)'
+			);
+			$history->execute([$id, $row['status'], $status, $idLivreur, $note !== '' ? $note : null]);
+			if (in_array($status, ['LIVREE', 'ECHEC'], true)) {
+				$result = $db->prepare(
+					'INSERT INTO resultats_livraison
+					 (id_demande_livraison, nom_personne_reception, motif_echec, date_livraison)
+					 VALUES (?, ?, ?, ?)'
+				);
+				$result->execute([$id, $status === 'LIVREE' ? $received : null,
+					$status === 'ECHEC' ? $reason : null, $status === 'LIVREE' ? $date->format('Y-m-d H:i:s') : null]);
+			}
+			$db->commit();
+		} catch (\Throwable $exception) {
+			if ($db->inTransaction()) {
+				$db->rollBack();
+			}
+			error_log((string) $exception);
+			$this->app->redirect('/livreur/missions/' . $id . '/maj?erreur=serveur');
+			return;
+		}
+		$this->app->redirect('/livreur/missions/' . $id . '?succes=etat');
+	}
+	public function confirmerCollecte($id): void { $this->mettreAJourMission($id); }
+	public function demarrerTransport($id): void { $this->mettreAJourMission($id); }
+	public function confirmerLivraison($id): void { $this->mettreAJourMission($id); }
+	public function signalerEchec($id): void { $this->mettreAJourMission($id); }
 	public function historiqueMissions(): void { parent::deliveries('courier'); }
 }

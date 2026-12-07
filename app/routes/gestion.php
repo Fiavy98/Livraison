@@ -31,6 +31,7 @@ $router->group('/livreur', function (Router $router) {
     $router->get('/missions/historique', [ControleurLivreur::class, 'historiqueMissions'], false, 'livreur_historique');
     $router->get('/missions/@id:[0-9]+', [ControleurLivreur::class, 'detailMission'], false, 'livreur_detail_mission');
     $router->get('/missions/@id:[0-9]+/maj', [ControleurLivreur::class, 'mettreAJourMission'], false, 'livreur_mise_a_jour');
+    $router->post('/missions/@id:[0-9]+/maj', [ControleurLivreur::class, 'enregistrerAvancement']);
     $router->get('/missions/@id:[0-9]+/recuperation', [ControleurLivreur::class, 'confirmerCollecte'], false, 'livreur_confirmer_collecte');
     $router->get('/missions/@id:[0-9]+/transport', [ControleurLivreur::class, 'demarrerTransport'], false, 'livreur_demarrer_transport');
     $router->get('/missions/@id:[0-9]+/livree', [ControleurLivreur::class, 'confirmerLivraison'], false, 'livreur_confirmer_livraison');

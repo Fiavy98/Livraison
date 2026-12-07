@@ -30,7 +30,7 @@
 </section>
 <section class="card">
     <h2>Actions</h2>
-    <?php if ($role === 'management' && ($_GET['succes'] ?? '') === 'etat'): ?>
+    <?php if (in_array($role, ['management', 'courier'], true) && ($_GET['succes'] ?? '') === 'etat'): ?>
         <p class="notice success" role="status">L’état de la demande a été mis à jour.</p>
     <?php elseif ($role === 'management' && ($_GET['erreur'] ?? '') === 'etat'): ?>
         <p class="notice failure" role="alert">La demande n’a pas pu être modifiée. Vérifiez son état et réessayez.</p>
@@ -70,9 +70,6 @@
             <p class="muted">Aucune action à effectuer à cette étape.</p>
         <?php endif; ?>
     </div>
-    <?php if ($role === 'courier'): ?>
-        <p class="muted">Les actions du livreur seront disponibles lors du développement métier.</p>
-    <?php endif; ?>
 </section>
 <section class="card">
     <h2>Historique de la livraison</h2>
