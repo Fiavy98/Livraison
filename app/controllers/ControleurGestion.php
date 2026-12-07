@@ -224,7 +224,20 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
         $this->app->redirect('/gestion/demandes/' . $id . '?erreur=etat');
     }
 }
-	public function listeLivreurs(): void { parent::couriers(); }
+	public function listeLivreurs(): void
+	{
+		$statement = $this->app->db()->query(
+			"SELECT u.id, u.nom, u.courriel, u.telephone, u.est_actif,
+				(SELECT COUNT(*) FROM affectations_livraison a
+				 JOIN demandes_livraison d ON d.id = a.id_demande_livraison
+				 WHERE a.id_livreur = u.id AND a.est_active = 1
+				 AND d.etat IN ('AFFECTEE', 'RECUPEREE', 'EN_TRANSIT')) AS missions_en_cours
+			 FROM utilisateurs u WHERE u.role = 'LIVREUR'
+			 ORDER BY u.nom ASC, u.id ASC"
+		);
+		$livreurs = $statement->fetchAll(\PDO::FETCH_ASSOC);
+		$this->render('gestion/liste_livreurs', 'Équipe de livreurs', 'management', compact('livreurs'));
+	}
 	public function affecterLivreur($id): void { 
 		$statement = $this->app->db()->prepare(
 			'SELECT 
