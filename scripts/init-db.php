@@ -4,7 +4,7 @@
 // LIVRAISON_DB_PATH permet de travailler sur une base isolée.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
-    exit;
+    exit();
 }
 
 $root = dirname(__DIR__);

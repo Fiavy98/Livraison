@@ -7,18 +7,20 @@ use app\models\Livraison;
 
 use Flight;
 
-class Controllers {
+class Controllers
+{
+    protected Engine $app;
 
-	protected Engine $app;
+    public function __construct($app)
+    {
+        $this->app = $app;
+    }
 
-	public function __construct($app) {
-		$this->app = $app;
-	}
+    public function getAllLivraison()
+    {
+        $livr = new Livraison(Flight::db());
+        $lsLivr = $livr->AllLivraison();
 
-	public function getAllLivraison() {
-		$livr = new Livraison(Flight::db());
-		$lsLivr=$livr->AllLivraison();
-	
-		Flight::render('accueil', [ 'lsLivraison' => $lsLivr]);
-	}
+        Flight::render('accueil', ['lsLivraison' => $lsLivr]);
+    }
 }

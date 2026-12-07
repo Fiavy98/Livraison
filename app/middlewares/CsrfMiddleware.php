@@ -26,17 +26,20 @@ class CsrfMiddleware
             return;
         }
         $data = $this->app->request()->data;
-        if (!is_string($data->csrf_token) || !hash_equals($_SESSION['csrf_token'], $data->csrf_token)) {
+        if (
+            !is_string($data->csrf_token) ||
+            !hash_equals($_SESSION['csrf_token'], $data->csrf_token)
+        ) {
             (new ControleurErreur($this->app))->accesInterdit();
             $this->app->stop();
-            exit;
+            exit();
         }
         // Tous les formulaires actuels attendent uniquement des champs simples.
         foreach ($data->getData() as $value) {
             if (is_array($value)) {
                 (new ControleurErreur($this->app))->accesInterdit();
                 $this->app->stop();
-                exit;
+                exit();
             }
         }
     }

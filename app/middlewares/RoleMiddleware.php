@@ -22,9 +22,11 @@ abstract class RoleMiddleware
 
         $utilisateur = $_SESSION['utilisateur'] ?? null;
         if (is_array($utilisateur) && !empty($utilisateur['id'])) {
-            $statement = $this->app->db()->prepare(
-                'SELECT id, nom, courriel, telephone, role, est_actif FROM utilisateurs WHERE id = ?'
-            );
+            $statement = $this->app
+                ->db()
+                ->prepare(
+                    'SELECT id, nom, courriel, telephone, role, est_actif FROM utilisateurs WHERE id = ?',
+                );
             $statement->execute([(int) $utilisateur['id']]);
             $utilisateur = $statement->fetch(\PDO::FETCH_ASSOC);
             if ($utilisateur && (int) $utilisateur['est_actif'] === 1) {
@@ -34,13 +36,11 @@ abstract class RoleMiddleware
                 $utilisateur = null;
             }
         }
-        $role = is_array($utilisateur)
-            ? strtoupper((string) ($utilisateur['role'] ?? ''))
-            : '';
+        $role = is_array($utilisateur) ? strtoupper((string) ($utilisateur['role'] ?? '')) : '';
 
         if ($role === '' || !in_array($role, $roles, true)) {
             $this->app->redirect('/erreurs/403', 403);
-            exit;
+            exit();
         }
     }
 }

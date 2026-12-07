@@ -55,10 +55,18 @@ class ScreenController
         string $role = 'public',
         array $data = []
     ): void {
-        if (in_array($view, ['client/detail_livraison', 'gestion/detail_demande', 'livreur/detail_mission'], true)) {
-            $statement = $this->app->db()->prepare(
-                'SELECT nom_personne_reception, motif_echec, date_livraison FROM resultats_livraison WHERE id_demande_livraison = ?'
-            );
+        if (
+            in_array(
+                $view,
+                ['client/detail_livraison', 'gestion/detail_demande', 'livreur/detail_mission'],
+                true,
+            )
+        ) {
+            $statement = $this->app
+                ->db()
+                ->prepare(
+                    'SELECT nom_personne_reception, motif_echec, date_livraison FROM resultats_livraison WHERE id_demande_livraison = ?',
+                );
             $statement->execute([(int) $data['row']['id']]);
             $data['preuve'] = $statement->fetch(\PDO::FETCH_ASSOC);
         }
@@ -103,7 +111,7 @@ class ScreenController
         if (is_array($sessionUser) && (int) ($sessionUser['id'] ?? 0) > 0) {
             $statement = $this->app->db()->prepare(
                 'SELECT id, nom, courriel, telephone, role, est_actif
-                 FROM utilisateurs WHERE id = ? LIMIT 1'
+                 FROM utilisateurs WHERE id = ? LIMIT 1',
             );
             $statement->execute([(int) $sessionUser['id']]);
             $utilisateur = $statement->fetch();
@@ -128,13 +136,18 @@ class ScreenController
         if (is_array($sessionUser) && (int) ($sessionUser['id'] ?? 0) > 0) {
             $statement = $this->app->db()->prepare(
                 'SELECT id, nom, courriel, telephone, role, est_actif
-                 FROM utilisateurs WHERE id = ? LIMIT 1'
+                 FROM utilisateurs WHERE id = ? LIMIT 1',
             );
             $statement->execute([(int) $sessionUser['id']]);
             $utilisateur = $statement->fetch();
         }
 
-        $this->render('client/modifier_profil', 'Modifier mon profil', 'client', compact('utilisateur'));
+        $this->render(
+            'client/modifier_profil',
+            'Modifier mon profil',
+            'client',
+            compact('utilisateur'),
+        );
     }
 
     public function profilePasswordEdit(): void
@@ -196,7 +209,16 @@ class ScreenController
             ][$role],
             $operational ? 'Livraisons opérationnelles' : $titles[$role],
             $role,
-            compact('rows', 'search', 'status', 'operational', 'page', 'totalPages', 'totalRows', 'perPage'),
+            compact(
+                'rows',
+                'search',
+                'status',
+                'operational',
+                'page',
+                'totalPages',
+                'totalRows',
+                'perPage',
+            ),
         );
     }
 
@@ -231,7 +253,12 @@ class ScreenController
         if ($row === null) {
             return;
         }
-        $this->render('gestion/affectation_livreur', 'Affecter un livreur', 'management', compact('row'));
+        $this->render(
+            'gestion/affectation_livreur',
+            'Affecter un livreur',
+            'management',
+            compact('row'),
+        );
     }
 
     public function updateMission($id): void

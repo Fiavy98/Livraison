@@ -27,11 +27,22 @@
 <div class="table-wrap">
     <table>
         <caption class="sr-only">Comptes du personnel</caption>
-        <thead><tr><th scope="col">Nom / e-mail</th><th scope="col">Téléphone</th><th scope="col">Rôle</th><th scope="col">État</th><th scope="col">Action</th></tr></thead>
+        <thead>
+            <tr>
+                <th scope="col">Nom / e-mail</th>
+                <th scope="col">Téléphone</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">État</th>
+                <th scope="col">Action</th>
+            </tr>
+        </thead>
         <tbody>
             <?php foreach ($personnel as $compte): ?>
                 <tr>
-                    <td><strong><?= $e($compte['nom']) ?></strong><small><?= $e($compte['courriel']) ?></small></td>
+                    <td>
+                        <strong><?= $e($compte['nom']) ?></strong>
+                        <small><?= $e($compte['courriel']) ?></small>
+                    </td>
                     <td><?= $e($compte['telephone']) ?></td>
                     <td><?= $e($compte['role']) ?></td>
                     <td><span class="badge"><?= (int) $compte['est_actif'] === 1 ? 'Actif' : 'Inactif' ?></span></td>
