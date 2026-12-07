@@ -19,6 +19,7 @@ $router->group('/gestion', function (Router $router) {
     $router->get('/demandes/@id:[0-9]+/affecter', [ControleurGestion::class, 'affecterLivreur'], false, 'gestion_affecter_livreur');
     $router->post('/demandes/@id:[0-9]+/affecter', [ControleurGestion::class, 'enregistrerAffectation']);
     $router->get('/livreurs', [ControleurGestion::class, 'listeLivreurs'], false, 'gestion_livreurs');
+    $router->post('/livreurs/@id:[0-9]+/etat', [ControleurGestion::class, 'modifierEtatLivreur']);
     $router->get('/livraisons', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons');
     $router->get('/livraisons/en-cours', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons_en_cours');
     $router->get('/livraisons/historique', [ControleurGestion::class, 'historiqueLivraisons'], false, 'gestion_historique_livraisons');

@@ -226,6 +226,9 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
 }
 	public function listeLivreurs(): void
 	{
+		if (empty($_SESSION['csrf_token'])) {
+			$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+		}
 		$statement = $this->app->db()->query(
 			"SELECT u.id, u.nom, u.courriel, u.telephone, u.est_actif,
 				(SELECT COUNT(*) FROM affectations_livraison a
@@ -237,6 +240,40 @@ private function changerEtatDemande(int $id, string $nouvelEtat): void
 		);
 		$livreurs = $statement->fetchAll(\PDO::FETCH_ASSOC);
 		$this->render('gestion/liste_livreurs', 'Équipe de livreurs', 'management', compact('livreurs'));
+	}
+
+	public function modifierEtatLivreur($id): void
+	{
+		$data = $this->app->request()->data;
+		$jeton = $data->csrf_token;
+		if (!is_string($jeton) || !isset($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $jeton)) {
+			$this->error(403);
+			return;
+		}
+		$etat = $data->est_actif;
+		if (!is_string($etat) || !in_array($etat, ['0', '1'], true)) {
+			$this->app->redirect('/gestion/livreurs?erreur=etat');
+			return;
+		}
+
+		// L'interdiction est aussi vérifiée dans la requête pour éviter les actions simultanées.
+		$statement = $this->app->db()->prepare(
+			"UPDATE utilisateurs SET est_actif = ?, date_modification = CURRENT_TIMESTAMP
+			 WHERE id = ? AND role = 'LIVREUR' AND est_actif <> ?
+			 AND (? = 1 OR NOT EXISTS (
+				SELECT 1 FROM affectations_livraison a
+				JOIN demandes_livraison d ON d.id = a.id_demande_livraison
+				WHERE a.id_livreur = utilisateurs.id AND a.est_active = 1
+				AND d.etat IN ('AFFECTEE', 'RECUPEREE', 'EN_TRANSIT')
+			 ))"
+		);
+		$valeur = (int) $etat;
+		$statement->execute([$valeur, (int) $id, $valeur, $valeur]);
+		if ($statement->rowCount() !== 1) {
+			$this->app->redirect('/gestion/livreurs?erreur=etat');
+			return;
+		}
+		$this->app->redirect('/gestion/livreurs?succes=etat');
 	}
 	public function affecterLivreur($id): void { 
 		$statement = $this->app->db()->prepare(
