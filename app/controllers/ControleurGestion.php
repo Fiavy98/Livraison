@@ -97,8 +97,54 @@ class ControleurGestion extends ControleurBase
         ['row' => $row]
     );
 }
-	public function accepterDemande($id): void { parent::detail('management', $id); }
-	public function refuserDemande($id): void { parent::detail('management', $id); }
+public function accepterDemande($id): void
+{
+    $this->changerEtatDemande((int) $id, 'ACCEPTEE');
+}
+
+public function refuserDemande($id): void
+{
+    $this->changerEtatDemande((int) $id, 'REFUSEE');
+}
+
+private function changerEtatDemande(int $id, string $nouvelEtat): void
+{
+    $jeton = $this->app->request()->data->csrf_token;
+
+    if (
+        !is_string($jeton)
+        || !isset($_SESSION['csrf_token'])
+        || !hash_equals($_SESSION['csrf_token'], $jeton)
+    ) {
+        $this->error(403);
+        return;
+    }
+
+    $utilisateur = $_SESSION['utilisateur'] ?? null;
+    $idUtilisateur = is_array($utilisateur)
+        ? (int) ($utilisateur['id'] ?? 0)
+        : 0;
+
+    if ($idUtilisateur <= 0) {
+        $this->error(403);
+        return;
+    }
+
+    try {
+        $service = new \app\services\ServiceChangementEtatLivraison();
+
+        $service->changer(
+            $this->app->db(),
+            $id,
+            $nouvelEtat,
+            $idUtilisateur
+        );
+
+        $this->app->redirect('/gestion/demandes/' . $id . '?succes=etat');
+    } catch (\Throwable $exception) {
+        $this->app->redirect('/gestion/demandes/' . $id . '?erreur=etat');
+    }
+}
 	public function listeLivreurs(): void { parent::couriers(); }
 	public function affecterLivreur($id): void { parent::assignment($id); }
 	public function listeLivraisons(): void { parent::deliveries('management', true); }

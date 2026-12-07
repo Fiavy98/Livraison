@@ -30,6 +30,11 @@
 </section>
 <section class="card">
     <h2>Actions</h2>
+    <?php if ($role === 'management' && ($_GET['succes'] ?? '') === 'etat'): ?>
+        <p class="notice success" role="status">L’état de la demande a été mis à jour.</p>
+    <?php elseif ($role === 'management' && ($_GET['erreur'] ?? '') === 'etat'): ?>
+        <p class="notice failure" role="alert">La demande n’a pas pu être modifiée. Vérifiez son état et réessayez.</p>
+    <?php endif; ?>
     <div class="actions">
         <?php if (isset($_GET['annulation']) && $_GET['annulation'] === 'succes'): ?>
             <p class="notice success" role="status">La demande a été annulée.</p>
@@ -44,8 +49,19 @@
                 </form>
             <?php endif; ?>
         <?php elseif ( $role === 'management' && $row['status'] === 'EN_ATTENTE' ): ?>
-            <button disabled type="button">Accepter</button>
-            <button disabled type="button" class="danger">Refuser</button>
+            <?php
+            if (empty($_SESSION['csrf_token'])) {
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            }
+            ?>
+            <form method="post" action="<?= $e($url('/gestion/demandes/' . $row['id'] . '/accepter')) ?>">
+                <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                <button type="submit">Accepter</button>
+            </form>
+            <form method="post" action="<?= $e($url('/gestion/demandes/' . $row['id'] . '/refuser')) ?>">
+                <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                <button type="submit" class="danger">Refuser</button>
+            </form>
         <?php elseif ( $role === 'management' && $row['status'] === 'ACCEPTEE' ): ?>
             <a class="button" href="<?= $e($url('/gestion/demandes/' . $row['id'] . '/affecter')) ?>">Affecter un livreur</a>
         <?php elseif ( $role === 'courier' && in_array($row['status'], ['AFFECTEE', 'RECUPEREE', 'EN_TRANSIT'], true) ): ?>
@@ -54,7 +70,9 @@
             <p class="muted">Aucune action à effectuer à cette étape.</p>
         <?php endif; ?>
     </div>
-    <p class="muted">Les actions d’écriture seront disponibles lors du développement métier.</p>
+    <?php if ($role === 'courier'): ?>
+        <p class="muted">Les actions du livreur seront disponibles lors du développement métier.</p>
+    <?php endif; ?>
 </section>
 <section class="card">
     <h2>Historique de la livraison</h2>
