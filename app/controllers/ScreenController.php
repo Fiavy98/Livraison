@@ -85,8 +85,55 @@ class ScreenController
     }
     public function profile(): void
     {
-        $this->render('client/profil', 'Mon profil', 'client');
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        $sessionUser = $_SESSION['utilisateur'] ?? null;
+        $utilisateur = null;
+
+        if (is_array($sessionUser) && (int) ($sessionUser['id'] ?? 0) > 0) {
+            $statement = $this->app->db()->prepare(
+                'SELECT id, nom, courriel, telephone, role, est_actif
+                 FROM utilisateurs WHERE id = ? LIMIT 1'
+            );
+            $statement->execute([(int) $sessionUser['id']]);
+            $utilisateur = $statement->fetch();
+
+            if ($utilisateur !== false) {
+                $_SESSION['utilisateur'] = array_replace($sessionUser, $utilisateur);
+            }
+        }
+
+        $this->render('client/profil', 'Mon profil', 'client', compact('utilisateur'));
     }
+
+    public function profileEdit(): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        $sessionUser = $_SESSION['utilisateur'] ?? null;
+        $utilisateur = null;
+
+        if (is_array($sessionUser) && (int) ($sessionUser['id'] ?? 0) > 0) {
+            $statement = $this->app->db()->prepare(
+                'SELECT id, nom, courriel, telephone, role, est_actif
+                 FROM utilisateurs WHERE id = ? LIMIT 1'
+            );
+            $statement->execute([(int) $sessionUser['id']]);
+            $utilisateur = $statement->fetch();
+        }
+
+        $this->render('client/modifier_profil', 'Modifier mon profil', 'client', compact('utilisateur'));
+    }
+
+    public function profilePasswordEdit(): void
+    {
+        $this->render('client/modifier_mot_de_passe', 'Modifier mon mot de passe', 'client');
+    }
+
     public function newDelivery(): void
     {
         $this->render('client/nouvelle_livraison', 'Nouvelle demande de livraison', 'client');

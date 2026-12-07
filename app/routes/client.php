@@ -11,8 +11,10 @@ $router->group('/client', function (Router $router) {
     $router->get('', [ControleurClient::class, 'tableauDeBord'], false, 'client_tableau_de_bord');
     $router->get('/tableau-de-bord', [ControleurClient::class, 'tableauDeBord'], false, 'client_tableau_de_bord_detaille');
     $router->get('/profil', [ControleurClient::class, 'profil'], false, 'client_profil');
-    $router->get('/profil/modifier', [ControleurClient::class, 'modifierProfil'], false, 'client_modifier_profil');
-    $router->get('/mot-de-passe', [ControleurClient::class, 'modifierMotDePasse'], false, 'client_modifier_mot_de_passe');
+    $router->get('/profil/modifier', [ControleurClient::class, 'pageModifierProfil'], false, 'client_modifier_profil');
+    $router->post('/profil/modifier', [ControleurClient::class, 'modifierProfil']);
+    $router->get('/mot-de-passe', [ControleurClient::class, 'pageModifierMotDePasse'], false, 'client_modifier_mot_de_passe');
+    $router->post('/mot-de-passe', [ControleurClient::class, 'modifierMotDePasse']);
 
     $router->get('/livraisons/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande'], false, 'client_nouvelle_demande');
     $router->get('/livraisons', [ControleurDemandeLivraison::class, 'listeDemandesClient'], false, 'client_liste_demandes');
