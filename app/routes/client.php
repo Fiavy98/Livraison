@@ -2,6 +2,7 @@
 
 use app\controllers\ControleurClient;
 use app\controllers\ControleurDemandeLivraison;
+use app\middlewares\ClientMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -22,4 +23,4 @@ $router->group('/client', function (Router $router) {
     $router->get('/demandes/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande']);
     $router->get('/demandes', [ControleurDemandeLivraison::class, 'listeDemandesClient']);
     $router->get('/demandes/@id:[0-9]+', [ControleurDemandeLivraison::class, 'detailDemandeClient']);
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, ClientMiddleware::class]);

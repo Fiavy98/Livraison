@@ -2,6 +2,8 @@
 
 use app\controllers\ControleurGestion;
 use app\controllers\ControleurLivreur;
+use app\middlewares\GestionMiddleware;
+use app\middlewares\LivreurMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -19,7 +21,7 @@ $router->group('/gestion', function (Router $router) {
     $router->get('/livraisons', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons');
     $router->get('/livraisons/en-cours', [ControleurGestion::class, 'listeLivraisons'], false, 'gestion_livraisons_en_cours');
     $router->get('/livraisons/historique', [ControleurGestion::class, 'historiqueLivraisons'], false, 'gestion_historique_livraisons');
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, GestionMiddleware::class]);
 
 $router->group('/livreur', function (Router $router) {
     $router->get('', [ControleurLivreur::class, 'tableauDeBord'], false, 'livreur_tableau_de_bord');
@@ -32,5 +34,5 @@ $router->group('/livreur', function (Router $router) {
     $router->get('/missions/@id:[0-9]+/transport', [ControleurLivreur::class, 'demarrerTransport'], false, 'livreur_demarrer_transport');
     $router->get('/missions/@id:[0-9]+/livree', [ControleurLivreur::class, 'confirmerLivraison'], false, 'livreur_confirmer_livraison');
     $router->get('/missions/@id:[0-9]+/echec', [ControleurLivreur::class, 'signalerEchec'], false, 'livreur_signaler_echec');
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, LivreurMiddleware::class]);
 
