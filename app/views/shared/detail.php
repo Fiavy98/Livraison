@@ -32,7 +32,15 @@
     <h2>Actions</h2>
     <div class="actions">
         <?php if ( $role === 'client' && $row['status'] === 'EN_ATTENTE' ): ?>
-            <button disabled type="button" class="danger">Annuler la demande</button>
+            <?php if (isset($_GET['annulation']) && $_GET['annulation'] === 'succes'): ?>
+                <p class="notice success" role="status">La demande a été annulée.</p>
+            <?php elseif (isset($_GET['erreur'])): ?>
+                <p class="notice failure" role="alert">La demande ne peut pas être annulée.</p>
+            <?php else: ?>
+                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/annuler')) ?>">
+                    <button type="submit" class="danger" onclick="return confirm('Annuler cette demande ?')">Annuler la demande</button>
+                </form>
+            <?php endif; ?>
         <?php elseif ( $role === 'management' && $row['status'] === 'EN_ATTENTE' ): ?>
             <button disabled type="button">Accepter</button>
             <button disabled type="button" class="danger">Refuser</button>

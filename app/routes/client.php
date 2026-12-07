@@ -17,9 +17,10 @@ $router->group('/client', function (Router $router) {
     $router->post('/mot-de-passe', [ControleurClient::class, 'modifierMotDePasse']);
 
     $router->get('/livraisons/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande'], false, 'client_nouvelle_demande');
+    $router->post('/livraisons/nouvelle', [ControleurDemandeLivraison::class, 'creerDemande']);
     $router->get('/livraisons', [ControleurDemandeLivraison::class, 'listeDemandesClient'], false, 'client_liste_demandes');
     $router->get('/livraisons/@id:[0-9]+', [ControleurDemandeLivraison::class, 'detailDemandeClient'], false, 'client_detail_demande');
-    $router->get('/livraisons/@id:[0-9]+/annuler', [ControleurDemandeLivraison::class, 'annulerDemande'], false, 'client_annuler_demande');
+    $router->post('/livraisons/@id:[0-9]+/annuler', [ControleurDemandeLivraison::class, 'annulerDemande']);
 
     // Alias français conservés pour les URL déjà présentes dans les écrans maquette.
     $router->get('/demandes/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande']);

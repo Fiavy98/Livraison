@@ -48,7 +48,7 @@ class ScreenController
         );
     }
 
-    private function render(
+    protected function render(
         string $view,
         string $title,
         string $role = 'public',
