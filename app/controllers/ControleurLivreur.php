@@ -8,43 +8,9 @@ class ControleurLivreur extends ControleurBase
 {
     public function tableauDeBord(): void
     {
-        $utilisateur = $_SESSION['utilisateur'] ?? null;
-        $idLivreur = is_array($utilisateur) ? (int) ($utilisateur['id'] ?? 0) : 0;
-        if ($idLivreur <= 0) {
-            $this->error(403);
-            return;
-        }
-        $statistiques = $this->app->db()->prepare(
-            "SELECT
-				COALESCE(SUM(CASE WHEN d.etat = 'AFFECTEE' THEN 1 ELSE 0 END), 0) AS pending,
-				COALESCE(SUM(CASE WHEN d.etat IN ('RECUPEREE', 'EN_TRANSIT') THEN 1 ELSE 0 END), 0) AS active,
-				COALESCE(SUM(CASE WHEN d.etat IN ('LIVREE', 'ECHEC') THEN 1 ELSE 0 END), 0) AS done
-			 FROM affectations_livraison a
-			 JOIN demandes_livraison d ON d.id = a.id_demande_livraison
-			 WHERE a.id_livreur = ? AND a.est_active = 1",
-        );
-        $statistiques->execute([$idLivreur]);
-        $stats = $statistiques->fetch(\PDO::FETCH_ASSOC);
-        $missions = $this->app->db()->prepare(
-            'SELECT d.id, d.code_suivi AS tracking_code, d.nom_destinataire AS recipient_name,
-			 d.adresse_destination AS destination_address, d.etat AS status,
-			 d.date_creation AS created_at, u.nom AS courier_name
-			 FROM affectations_livraison a
-			 JOIN demandes_livraison d ON d.id = a.id_demande_livraison
-			 JOIN utilisateurs u ON u.id = a.id_livreur
-			 WHERE a.id_livreur = ? AND a.est_active = 1
-			 ORDER BY a.date_affectation DESC, a.id DESC LIMIT 10',
-        );
-        $missions->execute([$idLivreur]);
-        $rows = $missions->fetchAll(\PDO::FETCH_ASSOC);
-        $nomLivreur = $utilisateur['nom'] ?? '';
-        $this->render(
-            'livreur/tableau_de_bord',
-            'Tableau de bord',
-            'courier',
-            compact('stats', 'rows', 'nomLivreur'),
-        );
+        $this->afficherTableauDeBord('courier');
     }
+
     public function listeMissions(): void
     {
         $this->afficherMissions(false);

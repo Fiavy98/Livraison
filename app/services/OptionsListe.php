@@ -50,7 +50,7 @@ class OptionsListe
             return '';
         }
         $date =
-            is_string($valeur) && strlen($valeur) === 10
+            is_string($valeur) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $valeur)
                 ? DateTimeImmutable::createFromFormat('!Y-m-d', $valeur)
                 : false;
         if (!$date || $date->format('Y-m-d') !== $valeur) {
