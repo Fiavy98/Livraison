@@ -62,6 +62,10 @@ $router->group(
             ControleurDemandeLivraison::class,
             'annulerDemande',
         ]);
+        $router->post('/livraisons/@id:[0-9]+/supprimer', [
+            ControleurDemandeLivraison::class,
+            'supprimerDemande',
+        ]);
 
         // Alias français conservés pour les URL déjà présentes dans les écrans maquette.
         $router->get('/demandes/nouvelle', [ControleurDemandeLivraison::class, 'nouvelleDemande']);
