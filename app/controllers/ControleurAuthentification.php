@@ -4,72 +4,58 @@ namespace app\controllers;
 
 class ControleurAuthentification extends ControleurBase
 {
-    public function accueil(): void
+    public function accueil(): void { parent::home(); }
+    public function inscription(): void { parent::auth('register'); }
+    public function connexion(): void { parent::auth('login'); }
+    public function composants(): void { parent::components(); }
+
+    public function deconnexion(): void
     {
-        parent::home();
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+        session_destroy();
+        $this->app->redirect('/connexion?deconnexion=succes');
     }
-    public function inscription(): void
+
+    public function traiterConnexion(): void
     {
-        parent::auth('register');
-    }
-    public function connexion(): void
-    {
-        parent::auth('login');
-    }
-    public function composants(): void
-    {
-        parent::components();
-    }
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        $now = time();
+        $lockedUntil = (int) ($_SESSION['connexion_verrou_jusqua'] ?? 0);
+        if ($lockedUntil > $now) {
+            $this->app->redirect('/connexion?erreur=verrouille&attente=' . ($lockedUntil - $now));
+            return;
+        }
+        if ($lockedUntil > 0) {
+            unset($_SESSION['connexion_verrou_jusqua'], $_SESSION['tentatives_connexion']);
+        }
 
-	public function deconnexion(): void
-	{
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
-
-		$_SESSION = [];
-		if (ini_get('session.use_cookies')) {
-			$params = session_get_cookie_params();
-			setcookie(session_name(), '', [
-				'expires' => time() - 42000,
-				'path' => $params['path'],
-				'domain' => $params['domain'],
-				'secure' => $params['secure'],
-				'httponly' => $params['httponly'],
-				'samesite' => $params['samesite'] ?? 'Lax',
-			]);
-		}
-		session_destroy();
-		$this->app->redirect('/connexion?deconnexion=succes');
-	}
-
-	public function traiterConnexion(): void
-	{
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
-		$maintenant = time();
-		$verrouJusqua = (int) ($_SESSION['connexion_verrou_jusqua'] ?? 0);
-		if ($verrouJusqua > $maintenant) {
-			$this->app->redirect('/connexion?erreur=verrouille&attente=' . ($verrouJusqua - $maintenant));
-			return;
-		}
-		if ($verrouJusqua > 0) {
-			unset($_SESSION['connexion_verrou_jusqua'], $_SESSION['tentatives_connexion']);
-		}
-
-		$email = mb_strtolower(trim((string) $this->app->request()->data->email));
-		$password = (string) $this->app->request()->data->password;
-
-		if ($email === '' || $password === '') {
-			$this->refuserConnexion();
-			return;
-		}
+        $email = mb_strtolower(trim((string) $this->app->request()->data->email));
+        $password = (string) $this->app->request()->data->password;
+        if ($email === '' || $password === '') {
+            $this->refuserConnexion();
+            return;
+        }
 
         try {
             $statement = $this->app->db()->prepare(
                 'SELECT id, nom, courriel, mot_de_passe_chiffre, role, est_actif
-				 FROM utilisateurs WHERE courriel = ? LIMIT 1',
+                 FROM utilisateurs WHERE courriel = ? LIMIT 1'
             );
             $statement->execute([$email]);
             $utilisateur = $statement->fetch();
@@ -77,17 +63,17 @@ class ControleurAuthentification extends ControleurBase
             $utilisateur = false;
         }
 
-		if ($utilisateur === false
-			|| (int) $utilisateur['est_actif'] !== 1
-			|| !password_verify($password, $utilisateur['mot_de_passe_chiffre'])) {
-			$this->refuserConnexion();
-			return;
-		}
+        if ($utilisateur === false
+            || (int) $utilisateur['est_actif'] !== 1
+            || !password_verify($password, $utilisateur['mot_de_passe_chiffre'])) {
+            $this->refuserConnexion();
+            return;
+        }
 
-		unset($_SESSION['tentatives_connexion'], $_SESSION['connexion_verrou_jusqua']);
-		session_regenerate_id(true);
-		unset($utilisateur['mot_de_passe_chiffre']);
-		$_SESSION['utilisateur'] = $utilisateur;
+        unset($_SESSION['tentatives_connexion'], $_SESSION['connexion_verrou_jusqua']);
+        session_regenerate_id(true);
+        unset($utilisateur['mot_de_passe_chiffre']);
+        $_SESSION['utilisateur'] = $utilisateur;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
         $role = strtoupper((string) $utilisateur['role']);
@@ -97,32 +83,22 @@ class ControleurAuthentification extends ControleurBase
             'LIVREUR' => '/livreur/missions',
             'ADMINISTRATEUR' => '/gestion',
         ];
-
         $this->app->redirect($destinations[$role] ?? '/connexion?erreur=role');
     }
 
-<<<<<<< HEAD
-	private function refuserConnexion(): void
-	{
-		$_SESSION['tentatives_connexion'] = (int) ($_SESSION['tentatives_connexion'] ?? 0) + 1;
-		$tentatives = $_SESSION['tentatives_connexion'];
-		if ($tentatives >= 3) {
-			$_SESSION['connexion_verrou_jusqua'] = time() + 300;
-			$this->app->redirect('/connexion?erreur=verrouille&attente=300');
-			return;
-		}
+    private function refuserConnexion(): void
+    {
+        $_SESSION['tentatives_connexion'] = (int) ($_SESSION['tentatives_connexion'] ?? 0) + 1;
+        $tentatives = $_SESSION['tentatives_connexion'];
+        if ($tentatives >= 3) {
+            $_SESSION['connexion_verrou_jusqua'] = time() + 300;
+            $this->app->redirect('/connexion?erreur=verrouille&attente=300');
+            return;
+        }
+        $parametreTentatives = $tentatives === 2 ? '&restantes=2' : '';
+        $this->app->redirect('/connexion?erreur=identifiants' . $parametreTentatives);
+    }
 
-		$parametreTentatives = $tentatives === 2 ? '&restantes=2' : '';
-		$this->app->redirect('/connexion?erreur=identifiants' . $parametreTentatives);
-	}
-
-	public function traiterInscription(): void
-	{
-		$nom = trim((string) $this->app->request()->data->name);
-		$email = mb_strtolower(trim((string) $this->app->request()->data->email));
-		$telephone = trim((string) $this->app->request()->data->phone);
-		$password = (string) $this->app->request()->data->password;
-		$passwordConfirmation = (string) $this->app->request()->data->password_confirmation;
     public function traiterInscription(): void
     {
         $nom = trim((string) $this->app->request()->data->name);
@@ -131,13 +107,7 @@ class ControleurAuthentification extends ControleurBase
         $password = (string) $this->app->request()->data->password;
         $passwordConfirmation = (string) $this->app->request()->data->password_confirmation;
 
-        if (
-            $nom === '' ||
-            $email === '' ||
-            $telephone === '' ||
-            $password === '' ||
-            $passwordConfirmation === ''
-        ) {
+        if ($nom === '' || $email === '' || $telephone === '' || $password === '' || $passwordConfirmation === '') {
             $this->app->redirect('/inscription?erreur=champs');
             return;
         }
@@ -163,19 +133,16 @@ class ControleurAuthentification extends ControleurBase
         }
 
         try {
-            $verifier = $this->app
-                ->db()
-                ->prepare('SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1');
+            $verifier = $this->app->db()->prepare('SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1');
             $verifier->execute([$email]);
             if ($verifier->fetch() !== false) {
                 $this->app->redirect('/inscription?erreur=email_existe');
                 return;
             }
-
             $statement = $this->app->db()->prepare(
                 'INSERT INTO utilisateurs
-				 (nom, courriel, telephone, mot_de_passe_chiffre, role, est_actif)
-				 VALUES (?, ?, ?, ?, ?, 1)',
+                 (nom, courriel, telephone, mot_de_passe_chiffre, role, est_actif)
+                 VALUES (?, ?, ?, ?, ?, 1)'
             );
             $statement->execute([
                 $nom,
@@ -188,7 +155,6 @@ class ControleurAuthentification extends ControleurBase
             $this->app->redirect('/inscription?erreur=serveur');
             return;
         }
-
         $this->app->redirect('/connexion?inscription=succes');
     }
 }
