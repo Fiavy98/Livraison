@@ -9,6 +9,28 @@ class ControleurAuthentification extends ControleurBase
 	public function connexion(): void { parent::auth('login'); }
 	public function composants(): void { parent::components(); }
 
+	public function deconnexion(): void
+	{
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			session_start();
+		}
+
+		$_SESSION = [];
+		if (ini_get('session.use_cookies')) {
+			$params = session_get_cookie_params();
+			setcookie(session_name(), '', [
+				'expires' => time() - 42000,
+				'path' => $params['path'],
+				'domain' => $params['domain'],
+				'secure' => $params['secure'],
+				'httponly' => $params['httponly'],
+				'samesite' => $params['samesite'] ?? 'Lax',
+			]);
+		}
+		session_destroy();
+		$this->app->redirect('/connexion?deconnexion=succes');
+	}
+
 	public function traiterConnexion(): void
 	{
 		$email = trim((string) $this->app->request()->data->email);

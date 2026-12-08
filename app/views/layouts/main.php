@@ -86,6 +86,16 @@ $icons = [
                             <?= $e($label) ?>
                         </a>
                     <?php endforeach; ?>
+                    <?php if ($role !== 'public'): ?>
+                        <form class="logout-form" action="<?= $e($url('/deconnexion')) ?>" method="post">
+                            <button class="logout-link" type="submit">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M10 17l5-5-5-5 M15 12H3 M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
+                                </svg>
+                                Déconnexion
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </nav>
             </aside>
             <main id="contenu" tabindex="-1">

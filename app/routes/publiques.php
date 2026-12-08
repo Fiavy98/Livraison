@@ -11,6 +11,7 @@ $router->group('', function (Router $router) {
     $router->get('/inscription', [ControleurAuthentification::class, 'inscription'], false, 'inscription');
     $router->get('/connexion', [ControleurAuthentification::class, 'connexion'], false, 'connexion');
     $router->post('/connexion', [ControleurAuthentification::class, 'traiterConnexion'], false, 'traiter_connexion');
+    $router->post('/deconnexion', [ControleurAuthentification::class, 'deconnexion'], false, 'deconnexion');
     $router->get('/apercu/composants', [ControleurAuthentification::class, 'composants'], false, 'apercu_composants');
     $router->get('/erreurs/403', [ControleurErreur::class, 'accesInterdit'], false, 'erreur_403');
     $router->get('/erreurs/404', [ControleurErreur::class, 'pageIntrouvable'], false, 'erreur_404');
