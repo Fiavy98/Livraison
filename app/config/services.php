@@ -107,3 +107,6 @@ $app->register('db', $pdoClass, [
 // $app->register('redis', Redis::class, [ $config['redis']['host'], $config['redis']['port'] ]);
 
 // Add more service registrations below as needed
+$app->before('redirect', static function (array &$params) use ($app): void {
+    \app\services\Formulaire::memoriser($app, (string) $params[0]);
+});

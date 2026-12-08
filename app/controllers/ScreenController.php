@@ -55,6 +55,33 @@ class ScreenController
         string $role = 'public',
         array $data = []
     ): void {
+        $memoire = \app\services\Formulaire::lire(
+            (string) parse_url($this->app->request()->url, PHP_URL_PATH),
+        );
+        $echapper = static function ($valeur): string {
+            return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
+        };
+        $data['ancien'] = static function (string $champ, $defaut = '') use ($memoire) {
+            return $memoire['valeurs'][$champ] ?? $defaut;
+        };
+        $data['champErreur'] = static function (string $champ, string $aide = '') use (
+            $memoire,
+            $echapper
+        ): string {
+            $erreur = isset($memoire['erreurs'][$champ]);
+            $ids = trim($aide . ($erreur ? ' erreur-' . $champ : ''));
+            return ($erreur ? 'aria-invalid="true" ' : '') .
+                ($ids !== '' ? 'aria-describedby="' . $echapper($ids) . '"' : '');
+        };
+        $data['erreurChamp'] = static function (string $champ) use ($memoire, $echapper): string {
+            return isset($memoire['erreurs'][$champ])
+                ? '<p class="notice failure" role="alert" id="erreur-' .
+                        $echapper($champ) .
+                        '">' .
+                        $echapper($memoire['erreurs'][$champ]) .
+                        '</p>'
+                : '';
+        };
         if (
             in_array(
                 $view,

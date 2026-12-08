@@ -42,5 +42,6 @@ class CsrfMiddleware
                 exit();
             }
         }
+        \app\services\Formulaire::verifier($this->app);
     }
 }

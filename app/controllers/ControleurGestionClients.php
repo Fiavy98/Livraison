@@ -151,7 +151,12 @@ class ControleurGestionClients extends ControleurBase
             $erreurs['telephone'] = 'Saisissez un téléphone valide de 7 à 30 caractères.';
         }
         $password = (string) $data->password;
-        if ($existant === null && (mb_strlen($password) < 8 || strlen($password) > 72)) {
+        if (
+            $existant === null &&
+            (mb_strlen($password) < 8 ||
+                strlen($password) > 72 ||
+                strpos($password, "\0") !== false)
+        ) {
             $erreurs['password'] =
                 'Le mot de passe doit contenir au moins 8 caractères et au plus 72 octets.';
         }

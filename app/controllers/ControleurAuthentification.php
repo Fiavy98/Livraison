@@ -4,10 +4,22 @@ namespace app\controllers;
 
 class ControleurAuthentification extends ControleurBase
 {
-    public function accueil(): void { parent::home(); }
-    public function inscription(): void { parent::auth('register'); }
-    public function connexion(): void { parent::auth('login'); }
-    public function composants(): void { parent::components(); }
+    public function accueil(): void
+    {
+        parent::home();
+    }
+    public function inscription(): void
+    {
+        parent::auth('register');
+    }
+    public function connexion(): void
+    {
+        parent::auth('login');
+    }
+    public function composants(): void
+    {
+        parent::components();
+    }
 
     public function deconnexion(): void
     {
@@ -47,7 +59,11 @@ class ControleurAuthentification extends ControleurBase
 
         $email = mb_strtolower(trim((string) $this->app->request()->data->email));
         $password = (string) $this->app->request()->data->password;
-        if ($email === '' || $password === '') {
+        if (
+            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+            mb_strlen($email) > 255 ||
+            $password === ''
+        ) {
             $this->refuserConnexion();
             return;
         }
@@ -55,7 +71,7 @@ class ControleurAuthentification extends ControleurBase
         try {
             $statement = $this->app->db()->prepare(
                 'SELECT id, nom, courriel, mot_de_passe_chiffre, role, est_actif
-                 FROM utilisateurs WHERE courriel = ? LIMIT 1'
+                 FROM utilisateurs WHERE courriel = ? LIMIT 1',
             );
             $statement->execute([$email]);
             $utilisateur = $statement->fetch();
@@ -63,9 +79,11 @@ class ControleurAuthentification extends ControleurBase
             $utilisateur = false;
         }
 
-        if ($utilisateur === false
-            || (int) $utilisateur['est_actif'] !== 1
-            || !password_verify($password, $utilisateur['mot_de_passe_chiffre'])) {
+        if (
+            $utilisateur === false ||
+            (int) $utilisateur['est_actif'] !== 1 ||
+            !password_verify($password, $utilisateur['mot_de_passe_chiffre'])
+        ) {
             $this->refuserConnexion();
             return;
         }
@@ -95,7 +113,7 @@ class ControleurAuthentification extends ControleurBase
             $this->app->redirect('/connexion?erreur=verrouille&attente=300');
             return;
         }
-        $parametreTentatives = $tentatives === 2 ? '&restantes=2' : '';
+        $parametreTentatives = $tentatives === 2 ? '&restantes=1' : '';
         $this->app->redirect('/connexion?erreur=identifiants' . $parametreTentatives);
     }
 
@@ -107,7 +125,13 @@ class ControleurAuthentification extends ControleurBase
         $password = (string) $this->app->request()->data->password;
         $passwordConfirmation = (string) $this->app->request()->data->password_confirmation;
 
-        if ($nom === '' || $email === '' || $telephone === '' || $password === '' || $passwordConfirmation === '') {
+        if (
+            $nom === '' ||
+            $email === '' ||
+            $telephone === '' ||
+            $password === '' ||
+            $passwordConfirmation === ''
+        ) {
             $this->app->redirect('/inscription?erreur=champs');
             return;
         }
@@ -133,7 +157,9 @@ class ControleurAuthentification extends ControleurBase
         }
 
         try {
-            $verifier = $this->app->db()->prepare('SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1');
+            $verifier = $this->app
+                ->db()
+                ->prepare('SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1');
             $verifier->execute([$email]);
             if ($verifier->fetch() !== false) {
                 $this->app->redirect('/inscription?erreur=email_existe');
@@ -142,7 +168,7 @@ class ControleurAuthentification extends ControleurBase
             $statement = $this->app->db()->prepare(
                 'INSERT INTO utilisateurs
                  (nom, courriel, telephone, mot_de_passe_chiffre, role, est_actif)
-                 VALUES (?, ?, ?, ?, ?, 1)'
+                 VALUES (?, ?, ?, ?, ?, 1)',
             );
             $statement->execute([
                 $nom,

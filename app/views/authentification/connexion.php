@@ -11,8 +11,13 @@
         </ul>
         <span>Mot de passe : <code>Test1234</code></span>
     </div>
+    <?= $erreurChamp('general') ?>
     <form method="post" action="<?= $e($url('/connexion')) ?>">
-        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= $e($_SESSION['csrf_token']) ?>"
+        >
         <fieldset>
             <legend>Vos identifiants</legend>
             <?php if (($_GET['deconnexion'] ?? '') === 'succes'): ?>
@@ -30,23 +35,33 @@
                 <?php else: ?>
                     <p class="notice failure" role="alert">
                         Adresse e-mail ou mot de passe incorrect.
-                        <?php if ((int) ($_GET['restantes'] ?? 0) === 2): ?>
-                            Il vous reste 2 tentatives.
+                        <?php if (in_array((int) ($_GET['restantes'] ?? 0), [1, 2], true)): ?>
+                            Il vous reste <?= (int) $_GET['restantes'] ?> tentative(s).
                         <?php endif; ?>
                     </p>
                 <?php endif; ?>
             <?php endif; ?>
             <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" autocomplete="email" required />
+            <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                value="<?= $e($ancien('email', '')) ?>"
+                <?= $champErreur('email') ?>
+            />
+            <?= $erreurChamp('email') ?>
             <label for="password">Mot de passe</label>
             <input
                 id="password"
                 name="password"
                 type="password"
                 autocomplete="current-password"
-                value="Test1234"
                 required
+                <?= $champErreur('password') ?>
             />
+            <?= $erreurChamp('password') ?>
             <button type="submit">Se connecter</button>
         </fieldset>
     </form>

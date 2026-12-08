@@ -51,7 +51,7 @@
                     <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
                     <button type="submit" class="danger">Annuler la demande</button>
                 </form>
-                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/supprimer')) ?>" onsubmit="return confirm('Supprimer définitivement cette demande de livraison ? Cette action est irréversible.');">
+                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/supprimer')) ?>" data-confirm="Supprimer définitivement cette demande de livraison ? Cette action est irréversible.">
                     <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
                     <button type="submit" class="danger">Supprimer la demande</button>
                 </form>

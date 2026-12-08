@@ -20,18 +20,54 @@
         </p>
     <?php endif; ?>
 
+    <?= $erreurChamp('general') ?>
+
     <form method="post" action="<?= $e($url('/inscription')) ?>">
-        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= $e($_SESSION['csrf_token']) ?>"
+        >
         <fieldset>
             <legend>Informations personnelles</legend>
             <label for="name">Nom complet</label>
-            <input id="name" name="name" autocomplete="name" minlength="2" maxlength="100" required />
+            <input
+                id="name"
+                name="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="100"
+                required
+                value="<?= $e($ancien('name', '')) ?>"
+                <?= $champErreur('name') ?>
+            />
+            <?= $erreurChamp('name') ?>
 
             <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" autocomplete="email" maxlength="255" required />
+            <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="255"
+                required
+                value="<?= $e($ancien('email', '')) ?>"
+                <?= $champErreur('email') ?>
+            />
+            <?= $erreurChamp('email') ?>
 
             <label for="phone">Téléphone</label>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required />
+            <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                maxlength="30"
+                required
+                value="<?= $e($ancien('phone', '')) ?>"
+                <?= $champErreur('phone') ?>
+            />
+            <?= $erreurChamp('phone') ?>
 
             <label for="password">Mot de passe</label>
             <input
@@ -40,8 +76,11 @@
                 type="password"
                 autocomplete="new-password"
                 minlength="8"
+                maxlength="72"
                 required
+                <?= $champErreur('password') ?>
             />
+            <?= $erreurChamp('password') ?>
 
             <label for="password-confirm">Confirmer le mot de passe</label>
             <input
@@ -50,8 +89,11 @@
                 type="password"
                 autocomplete="new-password"
                 minlength="8"
+                maxlength="72"
                 required
+                <?= $champErreur('password_confirmation') ?>
             />
+            <?= $erreurChamp('password_confirmation') ?>
 
             <button type="submit">Créer mon compte</button>
         </fieldset>
