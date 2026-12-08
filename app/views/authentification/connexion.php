@@ -1,6 +1,16 @@
 <section class="card form-card narrow">
     <h2>Connexion</h2>
     <p>Un même compte pour accéder à l’espace correspondant à votre rôle.</p>
+    <div class="notice" aria-label="Comptes de démonstration">
+        <strong>Comptes de démonstration</strong>
+        <ul>
+            <li><code>client2@test.mg</code> — Client</li>
+            <li><code>livreur@test.mg</code> — Livreur</li>
+            <li><code>gestionnaire@test.mg</code> — Gestionnaire</li>
+            <li><code>admin@test.mg</code> — Administrateur</li>
+        </ul>
+        <span>Mot de passe : <code>Test1234</code></span>
+    </div>
     <form method="post" action="<?= $e($url('/connexion')) ?>">
         <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
         <fieldset>
@@ -34,6 +44,7 @@
                 name="password"
                 type="password"
                 autocomplete="current-password"
+                value="Test1234"
                 required
             />
             <button type="submit">Se connecter</button>
