@@ -5,11 +5,12 @@
 <div class="actions">
     <a class="button" href="<?= $e($url('/gestion/clients/nouveau')) ?>">Nouveau client</a>
 </div>
-<form method="get" action="<?= $e($url('/gestion/clients')) ?>" class="filters">
+<form method="get" action="<?= $e($url('/gestion/clients')) ?>" class="filters" data-recherche-auto>
     <div>
         <label for="client-search">Rechercher un client</label>
         <input id="client-search" name="q" value="<?= $e($recherche) ?>" placeholder="Nom, e-mail ou téléphone">
     </div>
+    <?php require __DIR__ . '/../../shared/dates_filtres.php'; ?>
     <button type="submit">Rechercher</button>
     <a href="<?= $e($url('/gestion/clients')) ?>">Réinitialiser</a>
 </form>
@@ -25,10 +26,11 @@
             <caption class="sr-only">Liste des clients</caption>
             <thead>
                 <tr>
-                    <th scope="col">Nom</th>
-                    <th scope="col">E-mail</th>
-                    <th scope="col">Téléphone</th>
-                    <th scope="col">État</th>
+                    <?php
+                    $colonnesTri = ['nom' => 'Nom', 'courriel' => 'E-mail',
+                        'telephone' => 'Téléphone', 'etat' => 'État', 'date' => 'Inscription'];
+                    require __DIR__ . '/../../shared/entetes_tri.php';
+                    ?>
                     <th scope="col">Actions</th>
                 </tr>
             </thead>
@@ -39,6 +41,7 @@
                         <td><?= $e($client['courriel']) ?></td>
                         <td><?= $e($client['telephone']) ?></td>
                         <td><?= (int) $client['est_actif'] === 1 ? 'Actif' : 'Inactif' ?></td>
+                        <td><?= $e($client['date_creation']) ?></td>
                         <td>
                             <a href="<?= $e($url('/gestion/clients/' . $client['id'])) ?>">Voir</a>
                             <a href="<?= $e($url('/gestion/clients/' . $client['id'] . '/modifier')) ?>">Modifier</a>
@@ -51,11 +54,11 @@
     <?php if ($pages > 1): ?>
         <nav class="actions" aria-label="Pagination des clients">
             <?php if ($page > 1): ?>
-                <a href="<?= $e($url('/gestion/clients') . '?' . http_build_query(['q' => $recherche, 'page' => $page - 1])) ?>">Précédent</a>
+                <a href="<?= $e($url('/gestion/clients') . '?' . http_build_query(array_merge($listeQuery, ['page' => $page - 1]))) ?>">Précédent</a>
             <?php endif; ?>
             <span>Page <?= $e($page) ?> sur <?= $e($pages) ?></span>
             <?php if ($page < $pages): ?>
-                <a href="<?= $e($url('/gestion/clients') . '?' . http_build_query(['q' => $recherche, 'page' => $page + 1])) ?>">Suivant</a>
+                <a href="<?= $e($url('/gestion/clients') . '?' . http_build_query(array_merge($listeQuery, ['page' => $page + 1]))) ?>">Suivant</a>
             <?php endif; ?>
         </nav>
     <?php endif; ?>

@@ -4,12 +4,25 @@ namespace app\controllers;
 
 use PDO;
 use PDOException;
+use app\services\OptionsListe;
 
 class ControleurGestionClients extends ControleurBase
 {
     public function liste(): void
     {
         $query = $this->app->request()->query;
+        $options = new OptionsListe(
+            $query,
+            [
+                'nom' => 'nom',
+                'courriel' => 'courriel',
+                'telephone' => 'telephone',
+                'etat' => 'est_actif',
+                'date' => 'date_creation',
+            ],
+            'nom',
+            'asc',
+        );
         $recherche = is_string($query->q) ? trim($query->q) : '';
         $where = " WHERE role = 'CLIENT'";
         $params = [];
@@ -17,6 +30,7 @@ class ControleurGestionClients extends ControleurBase
             $where .= ' AND (nom LIKE ? OR courriel LIKE ? OR telephone LIKE ?)';
             $params = array_fill(0, 3, '%' . $recherche . '%');
         }
+        $options->filtrerDates($where, $params, 'date_creation');
         $compter = $this->app->db()->prepare('SELECT COUNT(*) FROM utilisateurs' . $where);
         $compter->execute($params);
         $total = (int) $compter->fetchColumn();
@@ -25,9 +39,10 @@ class ControleurGestionClients extends ControleurBase
         $lecture = $this->app
             ->db()
             ->prepare(
-                'SELECT id, nom, courriel, telephone, est_actif FROM utilisateurs' .
+                'SELECT id, nom, courriel, telephone, est_actif, date_creation FROM utilisateurs' .
                     $where .
-                    ' ORDER BY nom, id LIMIT 10 OFFSET ' .
+                    $options->ordreSql('id') .
+                    ' LIMIT 10 OFFSET ' .
                     ($page - 1) * 10,
             );
         $lecture->execute($params);
@@ -36,7 +51,7 @@ class ControleurGestionClients extends ControleurBase
             'gestion/clients/liste',
             'Clients',
             'management',
-            compact('clients', 'recherche', 'page', 'pages', 'total'),
+            compact('clients', 'recherche', 'page', 'pages', 'total') + $options->vue($recherche),
         );
     }
 

@@ -120,5 +120,6 @@ $icons = [
                 </footer>
             </main>
         </div>
+        <script src="<?= $e($url('/assets/js/listes.js')) ?>" nonce="<?= $e(Flight::get('csp_nonce')) ?>" defer></script>
     </body>
 </html>
