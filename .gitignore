@@ -3,3 +3,18 @@
 /sql/*.sqlite-wal
 /sql/*.sqlite-shm
 /sql/*.sqlite-journal
+
+# Dépendances, configuration locale et fichiers générés
+/vendor/
+/app/config/config.php
+/app/cache/
+/app/log/
+/sql/*.sqlite
+/sql/*.sqlite-wal
+/sql/*.sqlite-shm
+/sql/*.sqlite-journal
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
