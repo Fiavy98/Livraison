@@ -33,11 +33,24 @@ class ControleurAuthentification extends ControleurBase
 
 	public function traiterConnexion(): void
 	{
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			session_start();
+		}
+		$maintenant = time();
+		$verrouJusqua = (int) ($_SESSION['connexion_verrou_jusqua'] ?? 0);
+		if ($verrouJusqua > $maintenant) {
+			$this->app->redirect('/connexion?erreur=verrouille&attente=' . ($verrouJusqua - $maintenant));
+			return;
+		}
+		if ($verrouJusqua > 0) {
+			unset($_SESSION['connexion_verrou_jusqua'], $_SESSION['tentatives_connexion']);
+		}
+
 		$email = trim((string) $this->app->request()->data->email);
 		$password = (string) $this->app->request()->data->password;
 
 		if ($email === '' || $password === '') {
-			$this->app->redirect('/connexion?erreur=identifiants');
+			$this->refuserConnexion();
 			return;
 		}
 
@@ -55,13 +68,12 @@ class ControleurAuthentification extends ControleurBase
 		if ($utilisateur === false
 			|| (int) $utilisateur['est_actif'] !== 1
 			|| !password_verify($password, $utilisateur['mot_de_passe_chiffre'])) {
-			$this->app->redirect('/connexion?erreur=identifiants');
+			$this->refuserConnexion();
 			return;
 		}
 
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
+		unset($_SESSION['tentatives_connexion'], $_SESSION['connexion_verrou_jusqua']);
+		session_regenerate_id(true);
 		$_SESSION['utilisateur'] = $utilisateur;
 
 		$role = strtoupper((string) $utilisateur['role']);
@@ -73,6 +85,20 @@ class ControleurAuthentification extends ControleurBase
 		];
 
 		$this->app->redirect($destinations[$role] ?? '/connexion?erreur=role');
+	}
+
+	private function refuserConnexion(): void
+	{
+		$_SESSION['tentatives_connexion'] = (int) ($_SESSION['tentatives_connexion'] ?? 0) + 1;
+		$tentatives = $_SESSION['tentatives_connexion'];
+		if ($tentatives >= 3) {
+			$_SESSION['connexion_verrou_jusqua'] = time() + 300;
+			$this->app->redirect('/connexion?erreur=verrouille&attente=300');
+			return;
+		}
+
+		$parametreTentatives = $tentatives === 2 ? '&restantes=2' : '';
+		$this->app->redirect('/connexion?erreur=identifiants' . $parametreTentatives);
 	}
 
 	public function traiterInscription(): void
