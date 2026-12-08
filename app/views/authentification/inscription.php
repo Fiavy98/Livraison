@@ -21,6 +21,7 @@
     <?php endif; ?>
 
     <form method="post" action="<?= $e($url('/inscription')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
         <fieldset>
             <legend>Informations personnelles</legend>
             <label for="name">Nom complet</label>

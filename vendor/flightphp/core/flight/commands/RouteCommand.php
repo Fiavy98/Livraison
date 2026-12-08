@@ -37,20 +37,32 @@ class RouteCommand extends AbstractBaseCommand
      *
      * @return void
      */
-    public function execute()
+    public function execute(): void
     {
         $io = $this->app()->io();
 
-        if (isset($this->config['index_root']) === false) {
-            $io->error('index_root not set in .runway-config.json', true);
+        if (empty($this->config['runway'])) {
+            $io->warn(
+                'Using a .runway-config.json file is deprecated. Move your config values to app/config/config.php with `php runway config:migrate`.', // phpcs:ignore
+                true
+            ); // @codeCoverageIgnore
+
+            $runwayConfig = json_decode(
+                file_get_contents($this->projectRoot . '/.runway-config.json'),
+                true
+            ); // @codeCoverageIgnore
+        } else {
+            $runwayConfig = $this->config['runway'];
+        }
+
+        if (isset($runwayConfig['index_root']) === false) {
+            $io->error('index_root not set in app/config/config.php', true);
             return;
         }
 
         $io->bold('Routes', true);
 
-        $cwd = getcwd();
-
-        $index_root = $cwd . '/' . $this->config['index_root'];
+        $index_root = $this->projectRoot . '/' . $runwayConfig['index_root'];
 
         // This makes it so the framework doesn't actually execute
         Flight::map('start', function () {
@@ -65,11 +77,17 @@ class RouteCommand extends AbstractBaseCommand
                 if (!empty($route->middleware)) {
                     try {
                         $middlewares = array_map(function ($middleware) {
-                            $middleware_class_name = explode("\\", get_class($middleware));
-                            return preg_match("/^class@anonymous/", end($middleware_class_name)) ? 'Anonymous' : end($middleware_class_name);
+                            if (is_string($middleware)) {
+                                $middleware_class_name = explode("\\", $middleware);
+                            } else {
+                                $middleware_class_name = explode("\\", get_class($middleware));
+                            }
+                            return preg_match("/^class@anonymous/", end($middleware_class_name))
+                                ? 'Anonymous'
+                                : end($middleware_class_name);
                         }, $route->middleware);
-                    } catch (\TypeError $e) {
-                        $middlewares[] = 'Bad Middleware';
+                    } catch (\TypeError $e) { // @codeCoverageIgnore
+                        $middlewares[] = 'Bad Middleware'; // @codeCoverageIgnore
                     } finally {
                         if (is_string($route->middleware) === true) {
                             $middlewares[] = $route->middleware;
@@ -80,7 +98,7 @@ class RouteCommand extends AbstractBaseCommand
                 $arrayOfRoutes[] = [
                     'Pattern' => $route->pattern,
                     'Methods' => implode(', ', $route->methods),
-                    'Alias' => $route->alias ?? '',
+                    'Alias' => $route->alias,
                     'Streamed' => $route->is_streamed ? 'Yes' : 'No',
                     'Middleware' => !empty($middlewares) ? implode(",", $middlewares) : '-'
                 ];
@@ -109,13 +127,7 @@ class RouteCommand extends AbstractBaseCommand
             $methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
             foreach ($methods as $method) {
                 $lowercaseMethod = strtolower($method);
-                if (
-                    $this->{$lowercaseMethod} === true &&
-                    (
-                        $route->methods[0] === '*' ||
-                        in_array($method, $route->methods, true) === true
-                    )
-                ) {
+                if ($this->{$lowercaseMethod} === true && ($route->methods[0] === '*' || in_array($method, $route->methods, true) === true)) {
                     $boolval = true;
                     break;
                 }

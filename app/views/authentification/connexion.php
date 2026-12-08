@@ -2,8 +2,12 @@
     <h2>Connexion</h2>
     <p>Un même compte pour accéder à l’espace correspondant à votre rôle.</p>
     <form method="post" action="<?= $e($url('/connexion')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
         <fieldset>
             <legend>Vos identifiants</legend>
+            <?php if (($_GET['deconnexion'] ?? '') === 'succes'): ?>
+                <p class="notice success" role="status">Vous êtes déconnecté.</p>
+            <?php endif; ?>
             <?php if (isset($_GET['inscription']) && $_GET['inscription'] === 'succes'): ?>
                 <p class="notice success" role="status">Votre compte client a été créé avec succès.</p>
             <?php endif; ?>

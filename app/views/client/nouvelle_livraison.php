@@ -8,6 +8,7 @@
     <?php endif; ?>
 
     <form method="post" action="<?= $e($url('/client/livraisons/nouvelle')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
         <fieldset>
             <legend>Le trajet</legend>
             <div class="cards two">

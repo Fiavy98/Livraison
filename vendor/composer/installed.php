@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'flightphp/skeleton',
-        'pretty_version' => 'v1.2.0',
-        'version' => '1.2.0.0',
-        'reference' => null,
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => 'c684727dabcdfe9742f763ec949506c87ead62e8',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -20,9 +20,9 @@
             'dev_requirement' => false,
         ),
         'flightphp/core' => array(
-            'pretty_version' => 'v3.17.2',
-            'version' => '3.17.2.0',
-            'reference' => '095a46663f7090c549f5c3459f0dada893b3b5d9',
+            'pretty_version' => 'v3.19.5',
+            'version' => '3.19.5.0',
+            'reference' => 'b9d3bdcffe186a753bd6a7f8a4e0434480a67c5c',
             'type' => 'library',
             'install_path' => __DIR__ . '/../flightphp/core',
             'aliases' => array(),
@@ -38,9 +38,9 @@
             'dev_requirement' => false,
         ),
         'flightphp/skeleton' => array(
-            'pretty_version' => 'v1.2.0',
-            'version' => '1.2.0.0',
-            'reference' => null,
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'c684727dabcdfe9742f763ec949506c87ead62e8',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

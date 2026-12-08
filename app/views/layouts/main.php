@@ -11,9 +11,14 @@ $menus = [
         '/gestion' => 'Vue d’ensemble',
         '/gestion/demandes' => 'Demandes à traiter',
         '/gestion/livraisons' => 'Livraisons',
+        '/gestion/livraisons/historique' => 'Livraisons terminées',
         '/gestion/livreurs' => 'Livreurs',
     ],
-    'courier' => ['/livreur/missions' => 'Mes missions'],
+    'courier' => [
+        '/livreur/tableau-de-bord' => 'Vue d’ensemble',
+        '/livreur/missions' => 'Mes missions',
+        '/livreur/missions/historique' => 'Historique',
+    ],
 ];
 $roleNames = [
     'public' => 'Bienvenue',
@@ -21,6 +26,9 @@ $roleNames = [
     'management' => 'Espace gestionnaire',
     'courier' => 'Espace livreur',
 ];
+if (($_SESSION['utilisateur']['role'] ?? '') === 'ADMINISTRATEUR') {
+    $menus['management']['/admin/personnel'] = 'Personnel';
+}
 $icons = [
     '/' => 'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
     '/connexion' => 'M14 4h6v16h-6 M3 12h12 M10 7l5 5-5 5',
@@ -61,7 +69,7 @@ $icons = [
                 <span class="topbar-caption">Votre prochain départ commence ici.</span>
                 <span class="preview-label">
                     <span class="live-dot" aria-hidden="true"></span>
-                    Mode aperçu
+                    Suivi des livraisons
                 </span>
             </div>
         </header>
@@ -81,7 +89,7 @@ $icons = [
                                 stroke-linejoin="round"
                                 aria-hidden="true"
                             >
-                                <path d="<?= $e($icons[$path]) ?>" />
+                                <path d="<?= $e($icons[$path] ?? $icons['/client']) ?>" />
                             </svg>
                             <?= $e($label) ?>
                         </a>
@@ -97,18 +105,14 @@ $icons = [
                         </form>
                     <?php endif; ?>
                 </nav>
+                <?php if (isset($_SESSION['utilisateur'])): ?>
+                    <form method="post" action="<?= $e($url('/deconnexion')) ?>" class="logout-form">
+                        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                        <button type="submit" class="secondary">Se déconnecter</button>
+                    </form>
+                <?php endif; ?>
             </aside>
             <main id="contenu" tabindex="-1">
-                <details class="notice">
-                    <summary>
-                        <strong>Mode maquette.</strong>
-                        Découvrez les écrans du service.
-                    </summary>
-                    <p>
-                        Données fictives, accès libres et actions désactivées. Aucun compte ni
-                        aucune livraison ne sont enregistrés.
-                    </p>
-                </details>
                 <div class="page-heading">
                     <p class="eyebrow"><?= $e($roleNames[$role]) ?></p>
                     <h1><?= $e($title) ?></h1>

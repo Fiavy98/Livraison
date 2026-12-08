@@ -1,15 +1,15 @@
 <?php
-$pending = count(
+$pending = isset($statistiques) ? (int) $statistiques['pending'] : count(
     array_filter($rows, static function ($row) {
         return $row['status'] === 'EN_ATTENTE';
     }),
 );
-$active = count(
+$active = isset($statistiques) ? (int) $statistiques['active'] : count(
     array_filter($rows, static function ($row) {
         return in_array($row['status'], ['ACCEPTEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT'], true);
     }),
 );
-$done = count(
+$done = isset($statistiques) ? (int) $statistiques['done'] : count(
     array_filter($rows, static function ($row) {
         return in_array($row['status'], ['LIVREE', 'ECHEC'], true);
     }),
@@ -64,6 +64,9 @@ $done = count(
     </form>
 </section>
 <?php require __DIR__ . '/table.php'; ?>
+<?php if ($role === 'management'): ?>
+    <p class="muted">Les dix dernières demandes correspondant aux filtres sont affichées.</p>
+<?php endif; ?>
 <?php if (isset($totalPages) && $totalPages > 1): ?>
     <nav class="pagination" aria-label="Pagination">
         <?php

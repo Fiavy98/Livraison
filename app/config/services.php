@@ -61,7 +61,10 @@ use Tracy\Debugger;
  *
  * For more options, see https://tracy.nette.org/en/configuration
  **********************************************/
-Debugger::enable(); // Auto-detects environment
+if (!is_dir(__DIR__ . '/../log')) {
+    mkdir(__DIR__ . '/../log', 0775, true);
+}
+Debugger::enable(in_array(getenv('APP_ENV'), ['production', 'test'], true) ? Debugger::Production : null);
 // Debugger::enable(Debugger::Development); // Explicitly set environment
 // Debugger::enable('23.75.345.200'); // Restrict debug bar to specific IPs
 Debugger::$logDirectory = __DIR__ . $ds . '..' . $ds . 'log'; // Log directory

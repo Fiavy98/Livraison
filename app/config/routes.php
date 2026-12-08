@@ -20,3 +20,4 @@ $app->map('error', function (Throwable $exception) use ($app): void {
 require __DIR__ . '/../routes/publiques.php';
 require __DIR__ . '/../routes/client.php';
 require __DIR__ . '/../routes/gestion.php';
+require __DIR__ . '/../routes/administration.php';
