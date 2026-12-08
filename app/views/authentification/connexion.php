@@ -57,6 +57,7 @@
                 id="password"
                 name="password"
                 type="password"
+                value="Test1234"
                 autocomplete="current-password"
                 required
                 <?= $champErreur('password') ?>
