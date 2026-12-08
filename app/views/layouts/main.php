@@ -13,6 +13,7 @@ $menus = [
         '/gestion/livraisons' => 'Livraisons',
         '/gestion/livraisons/historique' => 'Livraisons terminées',
         '/gestion/livreurs' => 'Livreurs',
+        '/gestion/clients' => 'Clients',
     ],
     'courier' => [
         '/livreur/tableau-de-bord' => 'Vue d’ensemble',

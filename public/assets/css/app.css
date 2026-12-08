@@ -1036,6 +1036,22 @@ tbody tr:hover {
 }
 
 /* 6. Formulaires et pages de détail */
+.form-card .confirmation-client {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.confirmation-client input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+}
+
 .filters {
     display: flex;
     align-items: flex-end;
