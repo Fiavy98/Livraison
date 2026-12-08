@@ -6,21 +6,64 @@
 <?php endif; ?>
 <section class="card form-card">
     <h2>Nouveau compte du personnel</h2>
+    <?= $erreurChamp('general') ?>
     <form method="post" action="<?= $e($url('/admin/personnel')) ?>">
-        <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= $e($_SESSION['csrf_token']) ?>"
+        >
         <label for="staff-name">Nom complet</label>
-        <input id="staff-name" name="name" minlength="2" maxlength="100" required>
+        <input
+            id="staff-name"
+            name="name"
+            minlength="2"
+            maxlength="100"
+            required
+            value="<?= $e($ancien('name', '')) ?>"
+            <?= $champErreur('name') ?>
+        >
+            <?= $erreurChamp('name') ?>
         <label for="staff-email">Adresse e-mail</label>
-        <input id="staff-email" name="email" type="email" maxlength="255" required>
+        <input
+            id="staff-email"
+            name="email"
+            type="email"
+            maxlength="255"
+            required
+            value="<?= $e($ancien('email', '')) ?>"
+            <?= $champErreur('email') ?>
+        >
+            <?= $erreurChamp('email') ?>
         <label for="staff-phone">Téléphone</label>
-        <input id="staff-phone" name="phone" type="tel" maxlength="30" required>
+        <input
+            id="staff-phone"
+            name="phone"
+            type="tel"
+            maxlength="30"
+            required
+            value="<?= $e($ancien('phone', '')) ?>"
+            <?= $champErreur('phone') ?>
+        >
+            <?= $erreurChamp('phone') ?>
         <label for="staff-role">Rôle</label>
-        <select id="staff-role" name="role" required>
-            <option value="LIVREUR">Livreur</option>
-            <option value="GESTIONNAIRE">Gestionnaire</option>
+        <select id="staff-role" name="role" required <?= $champErreur('role') ?>>
+            <option value="LIVREUR" <?= (string) $ancien('role', 'LIVREUR') === (string) ("LIVREUR") ? 'selected' : '' ?>>Livreur</option>
+            <option value="GESTIONNAIRE" <?= (string) $ancien('role', 'LIVREUR') === (string) ("GESTIONNAIRE") ? 'selected' : '' ?>>Gestionnaire</option>
         </select>
+            <?= $erreurChamp('role') ?>
         <label for="staff-password">Mot de passe initial (8 caractères minimum)</label>
-        <input id="staff-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+        <input
+            id="staff-password"
+            name="password"
+            type="password"
+            minlength="8"
+            maxlength="72"
+            autocomplete="new-password"
+            required
+            <?= $champErreur('password') ?>
+        >
+            <?= $erreurChamp('password') ?>
         <button type="submit">Créer le compte</button>
     </form>
 </section>
@@ -49,8 +92,16 @@
                     <td>
                         <?php if ($compte['role'] !== 'ADMINISTRATEUR'): ?>
                             <form method="post" action="<?= $e($url('/admin/personnel/' . $compte['id'] . '/etat')) ?>">
-                                <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
-                                <input type="hidden" name="est_actif" value="<?= (int) $compte['est_actif'] === 1 ? '0' : '1' ?>">
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="<?= $e($_SESSION['csrf_token']) ?>"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="est_actif"
+                                    value="<?= (int) $compte['est_actif'] === 1 ? '0' : '1' ?>"
+                                >
                                 <button type="submit" class="secondary"><?= (int) $compte['est_actif'] === 1 ? 'Désactiver' : 'Activer' ?></button>
                             </form>
                         <?php else: ?>
