@@ -2,6 +2,8 @@
 
 namespace app\controllers;
 
+use app\services\OptionsListe;
+
 class ControleurGestion extends ControleurBase
 {
     public function tableauDeBord(): void
@@ -81,6 +83,7 @@ class ControleurGestion extends ControleurBase
     private function afficherListe(string $type): void
     {
         $query = $this->app->request()->query;
+        $options = new OptionsListe($query, OptionsListe::LIVRAISONS);
         $search = is_string($query->q) ? trim($query->q) : '';
         $status = is_string($query->statut) ? trim($query->statut) : '';
         $etats = [
@@ -121,6 +124,7 @@ class ControleurGestion extends ControleurBase
             $params[] = $status;
         }
 
+        $options->filtrerDates($from, $params);
         // Compter avant de limiter les résultats pour calculer la pagination.
         $count = $this->app->db()->prepare('SELECT COUNT(*)' . $from);
         $count->execute($params);
@@ -137,7 +141,8 @@ class ControleurGestion extends ControleurBase
 			d.nom_destinataire AS recipient_name, d.adresse_destination AS destination_address,
 			d.etat AS status, d.date_creation AS created_at, u.nom AS courier_name' .
             $from .
-            ' ORDER BY d.date_creation DESC, d.id DESC LIMIT ' .
+            $options->ordreSql() .
+            ' LIMIT ' .
             $perPage .
             ' OFFSET ' .
             $offset;
@@ -154,7 +159,8 @@ class ControleurGestion extends ControleurBase
             'gestion/liste_demandes',
             $titres[$type],
             'management',
-            compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage'),
+            compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage') +
+                $options->vue($search, $status),
         );
     }
     public function detailDemande($id): void

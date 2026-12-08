@@ -11,10 +11,14 @@
             <caption class="sr-only"><?= $e($title) ?> — livraisons</caption>
             <thead>
                 <tr>
-                    <th scope="col">N° de suivi</th>
-                    <th scope="col">Destinataire / destination</th>
-                    <th scope="col">État</th>
-                    <th scope="col">Livreur</th>
+                    <?php
+                    $colonnesTri = [
+                        'suivi' => 'N° de suivi', 'destinataire' => 'Destinataire',
+                        'destination' => 'Destination', 'etat' => 'État',
+                        'livreur' => 'Livreur', 'date' => 'Création',
+                    ];
+                    require __DIR__ . '/entetes_tri.php';
+                    ?>
                     <th scope="col">Détail</th>
                 </tr>
             </thead>
@@ -23,14 +27,14 @@
                     <tr>
                         <td>
                             <strong><?= $e($item['tracking_code']) ?></strong>
-                            <small><?= $e($item['created_at']) ?></small>
                         </td>
                         <td>
                             <?= $e($item['recipient_name']) ?>
-                            <small><?= $e($item['destination_address']) ?></small>
                         </td>
+                        <td><?= $e($item['destination_address']) ?></td>
                         <td><span class="badge status-<?= $e($item['status']) ?>"><?= $e($statuses[$item['status']]) ?></span></td>
                         <td><?= $e($item['courier_name'] ?? 'Non affecté') ?></td>
+                        <td><?= $e($item['created_at']) ?></td>
                         <td>
                             <a
                                 class="table-link"

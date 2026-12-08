@@ -2,6 +2,8 @@
 
 namespace app\controllers;
 
+use app\services\OptionsListe;
+
 class ControleurLivreur extends ControleurBase
 {
     public function tableauDeBord(): void
@@ -50,6 +52,7 @@ class ControleurLivreur extends ControleurBase
 
     private function afficherMissions(bool $historique): void
     {
+        $options = new OptionsListe($this->app->request()->query, OptionsListe::LIVRAISONS);
         $utilisateur = $_SESSION['utilisateur'] ?? null;
         $idLivreur = is_array($utilisateur) ? (int) ($utilisateur['id'] ?? 0) : 0;
         if ($idLivreur <= 0) {
@@ -99,6 +102,7 @@ class ControleurLivreur extends ControleurBase
             $sql .= ' AND d.etat = ?';
             $params[] = $status;
         }
+        $options->filtrerDates($sql, $params);
         $count = $this->app->db()->prepare('SELECT COUNT(*) FROM (' . $sql . ') missions');
         $count->execute($params);
         $totalRows = (int) $count->fetchColumn();
@@ -107,8 +111,7 @@ class ControleurLivreur extends ControleurBase
         $page = is_scalar($query->page) ? (int) $query->page : 1;
         $page = min($totalPages, max(1, $page));
         $offset = ($page - 1) * $perPage;
-        $sql .=
-            ' ORDER BY d.date_creation DESC, d.id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset;
+        $sql .= $options->ordreSql() . ' LIMIT ' . $perPage . ' OFFSET ' . $offset;
 
         $statement = $this->app->db()->prepare($sql);
         $statement->execute($params);
@@ -129,7 +132,7 @@ class ControleurLivreur extends ControleurBase
                 'perPage',
                 'totalRows',
                 'totalPages',
-            ),
+            ) + $options->vue($search, $status),
         );
     }
     public function detailMission($id): void

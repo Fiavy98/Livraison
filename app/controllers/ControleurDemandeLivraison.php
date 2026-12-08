@@ -2,6 +2,8 @@
 
 namespace app\controllers;
 
+use app\services\OptionsListe;
+
 class ControleurDemandeLivraison extends ControleurBase
 {
     public function nouvelleDemande(): void
@@ -129,6 +131,7 @@ class ControleurDemandeLivraison extends ControleurBase
 
     public function listeDemandesClient(): void
     {
+        $options = new OptionsListe($this->app->request()->query, OptionsListe::LIVRAISONS);
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
@@ -203,6 +206,8 @@ class ControleurDemandeLivraison extends ControleurBase
             $countParams[] = $needle;
             $countParams[] = $needle;
         }
+        $options->filtrerDates($sql, $params);
+        $options->filtrerDates($countSql, $countParams);
         $countStatement = $this->app->db()->prepare($countSql);
         $countStatement->execute($countParams);
         $totalRows = (int) $countStatement->fetchColumn();
@@ -213,7 +218,7 @@ class ControleurDemandeLivraison extends ControleurBase
         $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
 
-        $sql .= ' ORDER BY d.date_creation DESC LIMIT ' . $perPage . ' OFFSET ' . $offset;
+        $sql .= $options->ordreSql() . ' LIMIT ' . $perPage . ' OFFSET ' . $offset;
         $statement = $this->app->db()->prepare($sql);
         $statement->execute($params);
         $rows = [];
@@ -225,7 +230,8 @@ class ControleurDemandeLivraison extends ControleurBase
             'client/liste_livraisons',
             'Mes livraisons',
             'client',
-            compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage'),
+            compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage') +
+                $options->vue($search, $status),
         );
     }
 

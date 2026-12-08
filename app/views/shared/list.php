@@ -1,5 +1,5 @@
 <section class="card">
-    <form class="filters" method="get" action="<?= $e($currentPath) ?>">
+    <form class="filters" method="get" action="<?= $e($currentPath) ?>" data-recherche-auto>
         <div>
             <label for="search">Rechercher une livraison</label>
             <input
@@ -18,6 +18,7 @@
                 <?php endforeach; ?>
             </select>
         </div>
+        <?php require __DIR__ . '/dates_filtres.php'; ?>
         <button type="submit">Filtrer</button>
         <a href="<?= $e($currentPath) ?>">Réinitialiser</a>
     </form>
@@ -33,7 +34,7 @@
 <?php if (isset($totalPages) && $totalPages > 1): ?>
     <nav class="pagination" aria-label="Pagination">
         <?php
-        $paginationQuery = [];
+        $paginationQuery = $listeQuery ?? [];
         if (($search ?? '') !== '') $paginationQuery['q'] = $search;
         if (($status ?? '') !== '') $paginationQuery['statut'] = $status;
         ?>
