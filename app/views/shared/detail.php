@@ -36,6 +36,9 @@
         <p class="notice failure" role="alert">La demande n’a pas pu être modifiée. Vérifiez son état et réessayez.</p>
     <?php endif; ?>
     <div class="actions">
+        <?php if ($role === 'client' && ($_GET['erreur'] ?? '') === 'suppression'): ?>
+            <p class="notice failure" role="alert">La demande n’a pas pu être supprimée. Seule une demande en attente peut être supprimée.</p>
+        <?php endif; ?>
         <?php if (isset($_GET['annulation']) && $_GET['annulation'] === 'succes'): ?>
             <p class="notice success" role="status">La demande a été annulée.</p>
         <?php elseif ( $role === 'client' && $row['status'] === 'EN_ATTENTE' ): ?>
@@ -47,6 +50,10 @@
                 <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/annuler')) ?>">
                     <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
                     <button type="submit" class="danger">Annuler la demande</button>
+                </form>
+                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/supprimer')) ?>" onsubmit="return confirm('Supprimer définitivement cette demande de livraison ? Cette action est irréversible.');">
+                    <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
+                    <button type="submit" class="danger">Supprimer la demande</button>
                 </form>
             <?php endif; ?>
         <?php elseif ( $role === 'management' && $row['status'] === 'EN_ATTENTE' ): ?>
