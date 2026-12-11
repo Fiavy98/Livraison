@@ -285,6 +285,9 @@ class ControleurDemandeLivraison extends ControleurBase
                     'Demande annulée par le client.',
                 ]);
             }
+            if ($update->rowCount() === 1) {
+                \app\services\JournalAudit::enregistrer($this->app, 'demande_annulee', 'demande_livraison', (int) $id);
+            }
             $this->app->db()->commit();
         } catch (\Throwable $exception) {
             if ($this->app->db()->inTransaction()) {
@@ -338,6 +341,7 @@ class ControleurDemandeLivraison extends ControleurBase
             if ($suppression->rowCount() !== 1) {
                 throw new \RuntimeException('La demande a changé pendant sa suppression.');
             }
+            \app\services\JournalAudit::enregistrer($this->app, 'demande_supprimee', 'demande_livraison', $demandeId);
             $db->commit();
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {

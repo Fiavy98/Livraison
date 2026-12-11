@@ -50,6 +50,7 @@ class ControleurAuthentification extends ControleurBase
         $now = time();
         $lockedUntil = (int) ($_SESSION['connexion_verrou_jusqua'] ?? 0);
         if ($lockedUntil > $now) {
+            \app\services\JournalAudit::enregistrer($this->app, 'connexion_echouee', 'authentification');
             $this->app->redirect('/connexion?erreur=verrouille&attente=' . ($lockedUntil - $now));
             return;
         }
@@ -106,6 +107,7 @@ class ControleurAuthentification extends ControleurBase
 
     private function refuserConnexion(): void
     {
+        \app\services\JournalAudit::enregistrer($this->app, 'connexion_echouee', 'authentification');
         $_SESSION['tentatives_connexion'] = (int) ($_SESSION['tentatives_connexion'] ?? 0) + 1;
         $tentatives = $_SESSION['tentatives_connexion'];
         if ($tentatives >= 3) {

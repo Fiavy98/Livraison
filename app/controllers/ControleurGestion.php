@@ -257,6 +257,7 @@ class ControleurGestion extends ControleurBase
             $this->app->redirect('/gestion/livreurs?erreur=etat');
             return;
         }
+        \app\services\JournalAudit::enregistrer($this->app, $valeur === 1 ? 'compte_active' : 'compte_desactive', 'utilisateur', (int) $id);
         $this->app->redirect('/gestion/livreurs?succes=etat');
     }
     public function affecterLivreur($id): void

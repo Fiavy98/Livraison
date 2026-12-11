@@ -29,6 +29,7 @@ $roleNames = [
 ];
 if (($_SESSION['utilisateur']['role'] ?? '') === 'ADMINISTRATEUR') {
     $menus['management']['/admin/personnel'] = 'Personnel';
+    $menus['management']['/admin/journal'] = 'Journal';
 }
 $icons = [
     '/' => 'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
