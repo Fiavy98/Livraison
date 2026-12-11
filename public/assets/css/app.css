@@ -1609,3 +1609,67 @@ dd {
     color: var(--muted);
     font-size: 0.82rem;
 }
+
+
+.forgot-password {
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.forgot-password__intro {
+    line-height: 1.6;
+}
+
+.forgot-password__form fieldset {
+    padding: 0;
+    border: 0;
+}
+
+.forgot-password__form legend {
+    width: 100%;
+    margin: 13px 0 20px;
+    padding: 0;
+    font-size: 0.91rem;
+    font-weight: 650;
+}
+
+.forgot-password__form label {
+    display: block;
+    margin-bottom: 8px;
+    color: #59677c;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.forgot-password__form input {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin-bottom: 20px;
+    padding: 11px 13px;
+    border: 1px solid #d8dfe8;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+}
+
+.forgot-password__form input:focus {
+    border-color: #b56d47;
+    box-shadow: 0 0 0 3px #f8794510;
+    outline: none;
+}
+
+.forgot-password__form button {
+    margin: 9px 0 24px;
+}
+
+.forgot-password__info {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.forgot-password__back {
+    display: inline-block;
+    margin-top: 8px;
+}
+

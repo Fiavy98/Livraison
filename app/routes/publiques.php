@@ -23,3 +23,10 @@ $router->group(
     },
     [SecurityHeadersMiddleware::class, CsrfMiddleware::class],
 );
+
+$router->get(
+    '/mot-de-passe-oublie',
+    [ControleurAuthentification::class, 'motDePasseOublie'],
+    false,
+    'mot_de_passe_oublie'
+);

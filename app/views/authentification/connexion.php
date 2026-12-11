@@ -64,6 +64,11 @@
             />
             <?= $erreurChamp('password') ?>
             <button type="submit">Se connecter</button>
+            <p>
+                <a href="<?= $e($url('/mot-de-passe-oublie')) ?>">
+                    Mot de passe oublié ?
+               </a>
+            </p>
         </fieldset>
     </form>
     <a href="<?= $e($url('/inscription')) ?>">Créer un compte client →</a>

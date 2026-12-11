@@ -183,4 +183,12 @@ class ControleurAuthentification extends ControleurBase
         }
         $this->app->redirect('/connexion?inscription=succes');
     }
+    public function motDePasseOublie(): void
+{
+    $this->render(
+        'authentification/mot_de_passe_oublie',
+        'Mot de passe oublié'
+    );
+}
+
 }
