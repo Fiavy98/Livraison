@@ -11,6 +11,7 @@ $baseDetail = ['client' => '/client/livraisons/', 'management' => '/gestion/dema
     </div>
     <span class="overview-symbol" aria-hidden="true">↗</span>
 </section>
+<?php require __DIR__ . '/alertes.php'; ?>
 <section class="card">
     <h2>Période</h2>
     <nav class="actions" aria-label="Choisir la période">

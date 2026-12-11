@@ -66,6 +66,7 @@ class ControleurGestion extends ControleurBase
         }
 
         $options->filtrerDates($from, $params);
+        $options->filtrerAlertes($from);
         // Compter avant de limiter les résultats pour calculer la pagination.
         $count = $this->app->db()->prepare('SELECT COUNT(*)' . $from);
         $count->execute($params);

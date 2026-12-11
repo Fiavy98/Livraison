@@ -69,6 +69,7 @@ class ControleurLivreur extends ControleurBase
             $params[] = $status;
         }
         $options->filtrerDates($sql, $params);
+        $options->filtrerAlertes($sql);
         $count = $this->app->db()->prepare('SELECT COUNT(*) FROM (' . $sql . ') missions');
         $count->execute($params);
         $totalRows = (int) $count->fetchColumn();

@@ -95,6 +95,8 @@ class TableauDeBord
                 COALESCE(SUM(CASE WHEN d.etat IN ('LIVREE', 'ECHEC') THEN 1 ELSE 0 END), 0) AS done,
                 COALESCE(SUM(CASE WHEN d.etat = 'LIVREE' THEN 1 ELSE 0 END), 0) AS delivered,
                 COALESCE(SUM(CASE WHEN d.etat = 'ECHEC' THEN 1 ELSE 0 END), 0) AS failed,
+                COALESCE(SUM(CASE WHEN d.etat = 'EN_ATTENTE' AND d.date_creation < datetime('now', '-48 hours')
+                    THEN 1 ELSE 0 END), 0) AS waiting_long,
                 COALESCE(SUM(CASE WHEN $retard THEN 1 ELSE 0 END), 0) AS late,
                 COALESCE(SUM(CASE WHEN substr(d.date_creation, 1, 10) = ? THEN 1 ELSE 0 END), 0) AS today,
                 COALESCE(SUM(CASE WHEN d.etat = 'ACCEPTEE' AND a.id IS NULL THEN 1 ELSE 0 END), 0) AS unassigned" .

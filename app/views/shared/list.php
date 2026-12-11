@@ -19,6 +19,14 @@
             </select>
         </div>
         <?php require __DIR__ . '/dates_filtres.php'; ?>
+        <div>
+            <label for="alerte"><?= $e($t('Alertes')) ?></label>
+            <select id="alerte" name="alerte">
+                <option value="">Toutes</option>
+                <option value="retard" <?= ($alerte ?? '') === 'retard' ? 'selected' : '' ?>><?= $e($t('Demandes en retard')) ?></option>
+                <option value="attente_longue" <?= ($alerte ?? '') === 'attente_longue' ? 'selected' : '' ?>><?= $e($t('Attente depuis plus de 48 heures')) ?></option>
+            </select>
+        </div>
         <button type="submit">Filtrer</button>
         <a href="<?= $e($currentPath) ?>">Réinitialiser</a>
     </form>

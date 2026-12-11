@@ -208,6 +208,8 @@ class ControleurDemandeLivraison extends ControleurBase
         }
         $options->filtrerDates($sql, $params);
         $options->filtrerDates($countSql, $countParams);
+        $options->filtrerAlertes($sql);
+        $options->filtrerAlertes($countSql);
         $countStatement = $this->app->db()->prepare($countSql);
         $countStatement->execute($countParams);
         $totalRows = (int) $countStatement->fetchColumn();
