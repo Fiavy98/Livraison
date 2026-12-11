@@ -1633,3 +1633,20 @@ dd {
 .alert-icon {
     font-size: 1.5rem;
 }
+#etat-reseau:not([hidden]) {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 5;
+    padding: 1rem;
+    margin-top: 1rem;
+    border: 1px solid #be6920;
+    border-radius: 0.75rem;
+    background: #fff7ed;
+    color: #783b12;
+    font-size: 0.95rem;
+    box-shadow: 0 8px 24px #17253b24;
+}
+
+#etat-reseau [data-reseau-message] {
+    font-weight: 600;
+}

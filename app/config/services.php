@@ -114,8 +114,14 @@ $app->before('redirect', static function (array &$params) use ($app): void {
     // Le GET sera chargé par le navigateur sans consommer les erreurs ici.
     if ($app->request()->method === 'POST' && ($_SERVER['HTTP_X_LIVRAISON_FETCH'] ?? '') === '1') {
         $statut = (int) ($params[1] ?? 303);
+        $destination = (string) $params[0];
+        $base = $app->get('flight.base_url') ?? $app->request()->base;
+        if ($base !== '/' && strpos($destination, '://') === false) {
+            $destination = $base . preg_replace('#/+#', '/', '/' . $destination);
+        }
+        $app->response()->clearBody();
         $app->response()->header('Cache-Control', 'no-store');
-        $app->json(['redirection' => (string) $params[0]], $statut >= 400 ? $statut : 200);
+        $app->json(['redirection' => $destination], $statut >= 400 ? $statut : 200);
         $app->stop();
         exit();
     }
