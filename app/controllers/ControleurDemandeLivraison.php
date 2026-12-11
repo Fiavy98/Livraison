@@ -145,7 +145,7 @@ class ControleurDemandeLivraison extends ControleurBase
         $sql = 'SELECT d.*, u.nom AS client_name
 			FROM demandes_livraison d
 			JOIN utilisateurs u ON u.id = d.id_client
-			WHERE d.id_client = ?';
+			WHERE d.deleted_at IS NULL AND d.id_client = ?';
         $params = [$userId];
 
         if (
@@ -176,7 +176,7 @@ class ControleurDemandeLivraison extends ControleurBase
             $params[] = $needle;
             $params[] = $needle;
         }
-        $countSql = 'SELECT COUNT(*) FROM demandes_livraison d WHERE d.id_client = ?';
+        $countSql = 'SELECT COUNT(*) FROM demandes_livraison d WHERE d.deleted_at IS NULL AND d.id_client = ?';
         $countParams = [$userId];
         if (
             in_array(
@@ -267,7 +267,7 @@ class ControleurDemandeLivraison extends ControleurBase
             $update = $this->app->db()->prepare(
                 'UPDATE demandes_livraison
 				 SET etat = ?, date_modification = CURRENT_TIMESTAMP
-				 WHERE id = ? AND id_client = ? AND etat = ?',
+				 WHERE deleted_at IS NULL AND id = ? AND id_client = ? AND etat = ?',
             );
             $update->execute(['ANNULEE', (int) $id, $userId, 'EN_ATTENTE']);
 
@@ -299,54 +299,21 @@ class ControleurDemandeLivraison extends ControleurBase
 
     public function supprimerDemande($id): void
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-        $sessionUser = $_SESSION['utilisateur'] ?? null;
-        $userId = is_array($sessionUser) ? (int) ($sessionUser['id'] ?? 0) : 0;
-        $demandeId = (int) $id;
-        $db = $this->app->db();
-
         try {
-            $db->beginTransaction();
-            $verification = $db->prepare(
-                'SELECT etat FROM demandes_livraison WHERE id = ? AND id_client = ? LIMIT 1',
+            (new \app\services\Corbeille())->agir(
+                $this->app->db(),
+                (int) $id,
+                $_SESSION['utilisateur'],
+                'mise_corbeille',
             );
-            $verification->execute([$demandeId, $userId]);
-            $etat = $verification->fetchColumn();
-            if ($etat === false) {
-                $db->rollBack();
+        } catch (\Throwable $exception) {
+            if ($exception->getCode() === 404) {
                 $this->error(404);
                 return;
             }
-            if ($etat !== 'EN_ATTENTE') {
-                $db->rollBack();
-                $this->app->redirect('/client/livraisons/' . $demandeId . '?erreur=suppression');
-                return;
-            }
-
-            foreach (['affectations_livraison', 'historique_etats_livraison', 'resultats_livraison'] as $table) {
-                $suppressionLiee = $db->prepare(
-                    'DELETE FROM ' . $table . ' WHERE id_demande_livraison = ?',
-                );
-                $suppressionLiee->execute([$demandeId]);
-            }
-            $suppression = $db->prepare(
-                'DELETE FROM demandes_livraison WHERE id = ? AND id_client = ? AND etat = ?',
-            );
-            $suppression->execute([$demandeId, $userId, 'EN_ATTENTE']);
-            if ($suppression->rowCount() !== 1) {
-                throw new \RuntimeException('La demande a changé pendant sa suppression.');
-            }
-            $db->commit();
-        } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            $this->app->redirect('/client/livraisons/' . $demandeId . '?erreur=suppression');
+            $this->app->redirect('/client/livraisons/' . (int) $id . '?erreur=suppression');
             return;
         }
-
         $this->app->redirect('/client/livraisons?succes=supprimee');
     }
 
@@ -362,7 +329,7 @@ class ControleurDemandeLivraison extends ControleurBase
             'SELECT d.*, u.nom AS client_name
 			 FROM demandes_livraison d
 			 JOIN utilisateurs u ON u.id = d.id_client
-			 WHERE d.id = ? AND d.id_client = ? LIMIT 1',
+			 WHERE d.deleted_at IS NULL AND d.id = ? AND d.id_client = ? LIMIT 1',
         );
         $statement->execute([$id, $userId]);
         $row = $statement->fetch();

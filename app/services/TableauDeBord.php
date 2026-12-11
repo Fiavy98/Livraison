@@ -64,7 +64,7 @@ class TableauDeBord
                 : '';
         $from = ' FROM demandes_livraison d
             LEFT JOIN affectations_livraison a ON a.id_demande_livraison = d.id AND a.est_active = 1
-            LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE 1 = 1';
+            LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE d.deleted_at IS NULL';
         $params = [];
         if ($role === 'client') {
             $from .= ' AND d.id_client = ?';

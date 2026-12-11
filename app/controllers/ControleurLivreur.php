@@ -52,7 +52,7 @@ class ControleurLivreur extends ControleurBase
 		        FROM affectations_livraison a
 		        JOIN demandes_livraison d ON d.id = a.id_demande_livraison
 		        JOIN utilisateurs u ON u.id = a.id_livreur
-		        WHERE a.id_livreur = ? AND a.est_active = 1';
+		        WHERE d.deleted_at IS NULL AND a.id_livreur = ? AND a.est_active = 1';
         $params = [$idLivreur];
         if ($historique) {
             $sql .= " AND d.etat IN ('LIVREE', 'ECHEC')";
@@ -125,7 +125,7 @@ class ControleurLivreur extends ControleurBase
 			 JOIN affectations_livraison a ON a.id_demande_livraison = d.id
 			 JOIN utilisateurs client ON client.id = d.id_client
 			 JOIN utilisateurs livreur ON livreur.id = a.id_livreur
-			 WHERE d.id = ? AND a.id_livreur = ? AND a.est_active = 1
+			 WHERE d.deleted_at IS NULL AND d.id = ? AND a.id_livreur = ? AND a.est_active = 1
 			 LIMIT 1',
         );
         $statement->execute([(int) $id, $idLivreur]);
@@ -162,7 +162,7 @@ class ControleurLivreur extends ControleurBase
             'SELECT d.id, d.code_suivi AS tracking_code, d.etat AS status
 			 FROM demandes_livraison d
 			 JOIN affectations_livraison a ON a.id_demande_livraison = d.id
-			 WHERE d.id = ? AND a.id_livreur = ? AND a.est_active = 1',
+			 WHERE d.deleted_at IS NULL AND d.id = ? AND a.id_livreur = ? AND a.est_active = 1',
         );
         $statement->execute([$id, $idLivreur]);
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
@@ -231,7 +231,7 @@ class ControleurLivreur extends ControleurBase
             $db->beginTransaction();
             $update = $db->prepare(
                 'UPDATE demandes_livraison SET etat = ?, date_modification = CURRENT_TIMESTAMP
-				 WHERE id = ? AND etat = ? AND EXISTS
+				 WHERE deleted_at IS NULL AND id = ? AND etat = ? AND EXISTS
 				 (SELECT 1 FROM affectations_livraison WHERE id_demande_livraison = ? AND id_livreur = ? AND est_active = 1)',
             );
             $update->execute([$status, $id, $row['status'], $id, $idLivreur]);

@@ -6,6 +6,7 @@ $menus = [
         '/client/livraisons' => 'Mes livraisons',
         '/client/livraisons/nouvelle' => 'Nouvelle demande',
         '/client/profil' => 'Mon profil',
+        '/corbeille' => 'Corbeille',
     ],
     'management' => [
         '/gestion' => 'Vue d’ensemble',
@@ -14,6 +15,7 @@ $menus = [
         '/gestion/livraisons/historique' => 'Livraisons terminées',
         '/gestion/livreurs' => 'Livreurs',
         '/gestion/clients' => 'Clients',
+        '/corbeille' => 'Corbeille',
     ],
     'courier' => [
         '/livreur/tableau-de-bord' => 'Vue d’ensemble',
@@ -29,6 +31,7 @@ $roleNames = [
 ];
 if (($_SESSION['utilisateur']['role'] ?? '') === 'ADMINISTRATEUR') {
     $menus['management']['/admin/personnel'] = 'Personnel';
+    $menus['management']['/admin/journal'] = 'Journal de la corbeille';
 }
 $icons = [
     '/' => 'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',

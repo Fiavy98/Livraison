@@ -12,7 +12,7 @@ class Livraison {
 	}
 
     public function AllLivraison(){
-        $stmt = $this->db->query("SELECT * FROM demandes_livraison");
+        $stmt = $this->db->query("SELECT * FROM demandes_livraison WHERE deleted_at IS NULL");
         return $stmt->fetchAll();
     }
 

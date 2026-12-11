@@ -44,7 +44,7 @@ class ControleurGestion extends ControleurBase
 
         $from = ' FROM demandes_livraison d
 			LEFT JOIN affectations_livraison a ON a.id_demande_livraison = d.id AND a.est_active = 1
-			LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE 1 = 1';
+			LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE d.deleted_at IS NULL';
         if ($type === 'attente') {
             $from .= " AND d.etat = 'EN_ATTENTE'";
         } elseif ($type === 'en_cours') {
@@ -128,7 +128,7 @@ class ControleurGestion extends ControleurBase
             AND a.est_active = 1
         LEFT JOIN utilisateurs livreur
             ON livreur.id = a.id_livreur
-        WHERE d.id = ?
+        WHERE d.deleted_at IS NULL AND d.id = ?
     ';
 
         $statement = $this->app->db()->prepare($sql);
@@ -269,7 +269,7 @@ class ControleurGestion extends ControleurBase
 			adresse_destination AS destination_address,
 			etat AS status
 			FROM demandes_livraison
-			WHERE id = ? ',
+			WHERE deleted_at IS NULL AND id = ? ',
         );
         $statement->execute([(int) $id]);
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
@@ -335,7 +335,7 @@ class ControleurGestion extends ControleurBase
             $demande = $db->prepare(
                 "UPDATE demandes_livraison
              SET etat = 'AFFECTEE', date_modification = CURRENT_TIMESTAMP
-             WHERE id = ? AND etat = 'ACCEPTEE'",
+             WHERE deleted_at IS NULL AND id = ? AND etat = 'ACCEPTEE'",
             );
             $demande->execute([$id]);
 

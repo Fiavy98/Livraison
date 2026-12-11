@@ -20,7 +20,7 @@ class ServiceChangementEtatLivraison
 	{
 		$base->beginTransaction();
 		try {
-			$lecture = $base->prepare('SELECT etat FROM demandes_livraison WHERE id = ?');
+			$lecture = $base->prepare('SELECT etat FROM demandes_livraison WHERE deleted_at IS NULL AND id = ?');
 			$lecture->execute([$idDemande]);
 			$ancienEtat = $lecture->fetchColumn();
 			if ($ancienEtat === false) {
@@ -30,7 +30,7 @@ class ServiceChangementEtatLivraison
 				throw new RuntimeException('Transition d’état de livraison interdite.');
 			}
 
-			$maj = $base->prepare('UPDATE demandes_livraison SET etat = ?, date_modification = CURRENT_TIMESTAMP WHERE id = ?');
+			$maj = $base->prepare('UPDATE demandes_livraison SET etat = ?, date_modification = CURRENT_TIMESTAMP WHERE deleted_at IS NULL AND id = ?');
 			$maj->execute([$nouvelEtat, $idDemande]);
 			$historique = $base->prepare(
 				'INSERT INTO historique_etats_livraison (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire) VALUES (?, ?, ?, ?, ?)'
