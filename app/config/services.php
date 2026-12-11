@@ -95,6 +95,8 @@ $app->register('db', $pdoClass, [
     ],
 ], static function (PDO $db): void {
     $db->exec('PRAGMA foreign_keys = ON');
+    $db->exec('PRAGMA busy_timeout = 5000');
+    \app\services\Migrations::appliquer($db);
 });
 
 /**********************************************

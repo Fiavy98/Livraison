@@ -21,6 +21,8 @@ try {
         $db->exec(file_get_contents($root . '/sql/data.sql'));
     }
     $db->commit();
+    require_once $root . '/app/services/Migrations.php';
+    \app\services\Migrations::appliquer($db);
     echo "Base prête : $path\n";
     echo "Les données existantes ont été conservées.\n";
 } catch (Throwable $exception) {
