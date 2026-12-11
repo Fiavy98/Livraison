@@ -1,5 +1,8 @@
 <section class="card form-card">
     <h2>Où allons-nous ?</h2>
+    <?php if (isset($erreurEnvoi)): ?>
+        <p class="notice failure" role="alert" data-erreur-envoi><?= $e($erreurEnvoi) ?></p>
+    <?php endif; ?>
 
     <?php if (isset($_GET['erreur'])): ?>
         <p class="notice failure" role="alert">
@@ -10,6 +13,7 @@
     <?= $erreurChamp('general') ?>
 
     <form method="post" action="<?= $e($url('/client/livraisons/nouvelle')) ?>">
+        <input type="hidden" name="cle_envoi" value="<?= $e(bin2hex(random_bytes(32))) ?>">
         <input
             type="hidden"
             name="csrf_token"

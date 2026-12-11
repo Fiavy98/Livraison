@@ -35,6 +35,14 @@ class ControleurDemandeLivraison extends ControleurBase
         $poids = trim((string) $this->app->request()->data->weight);
         $dateSouhaitee = trim((string) $this->app->request()->data->desired_date);
         $commentaire = trim((string) $this->app->request()->data->comment);
+        $cleEnvoi = $this->app->request()->data->cle_envoi;
+        if (!is_string($cleEnvoi) || !preg_match('/^[a-f0-9]{64}$/D', $cleEnvoi)) {
+            $this->app->response()->status(422);
+            $this->render('client/nouvelle_livraison', 'Nouvelle demande de livraison', 'client', [
+                'erreurEnvoi' => 'Le formulaire a expiré. Rechargez cette page avant de réessayer.',
+            ]);
+            return;
+        }
 
         if (
             $collecte === '' ||
@@ -76,6 +84,15 @@ class ControleurDemandeLivraison extends ControleurBase
         $db = $this->app->db();
         try {
             $db->beginTransaction();
+            $nouvelEnvoi = \app\services\EnvoiFormulaire::reserver($db, $userId, $cleEnvoi, [
+                $collecte, $destination, $destinataire, $telephone, $description,
+                $poidsValue, $dateSouhaitee, $commentaire,
+            ]);
+            if (!$nouvelEnvoi) {
+                $db->commit();
+                $this->app->redirect('/client/livraisons?succes=creee');
+                return;
+            }
             do {
                 $code = 'LIV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
                 $check = $this->app
@@ -121,6 +138,13 @@ class ControleurDemandeLivraison extends ControleurBase
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
                 $db->rollBack();
+            }
+            if ($exception instanceof \DomainException && $exception->getCode() === 409) {
+                $this->app->response()->status(409);
+                $this->render('client/nouvelle_livraison', 'Nouvelle demande de livraison', 'client', [
+                    'erreurEnvoi' => $exception->getMessage(),
+                ]);
+                return;
             }
             $this->app->redirect('/client/livraisons/nouvelle?erreur=serveur');
             return;
