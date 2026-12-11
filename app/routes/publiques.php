@@ -13,6 +13,8 @@ $router->group(
         $router->get('/', [ControleurAuthentification::class, 'accueil'], false, 'accueil');
         $router->get('/inscription', [ControleurAuthentification::class, 'inscription'], false, 'inscription');
         $router->get('/connexion', [ControleurAuthentification::class, 'connexion'], false, 'connexion');
+        $router->get('/mot-de-passe-oublie', [ControleurAuthentification::class, 'motDePasseOublie'], false, 'mot_de_passe_oublie');
+        $router->post('/mot-de-passe-oublie', [ControleurAuthentification::class, 'traiterMotDePasseOublie'], false, 'traiter_mot_de_passe_oublie');
         $router->post('/connexion', [ControleurAuthentification::class, 'traiterConnexion'], false, 'traiter_connexion');
         $router->post('/deconnexion', [ControleurAuthentification::class, 'deconnexion'], false, 'deconnexion');
         $router->get('/apercu/composants', [ControleurAuthentification::class, 'composants'], false, 'apercu_composants');
@@ -22,11 +24,4 @@ $router->group(
         $router->post('/inscription', [ControleurAuthentification::class, 'traiterInscription'], false, 'traiter_inscription');
     },
     [SecurityHeadersMiddleware::class, CsrfMiddleware::class],
-);
-
-$router->get(
-    '/mot-de-passe-oublie',
-    [ControleurAuthentification::class, 'motDePasseOublie'],
-    false,
-    'mot_de_passe_oublie'
 );

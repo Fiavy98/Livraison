@@ -191,4 +191,19 @@ class ControleurAuthentification extends ControleurBase
     );
 }
 
+
+public function traiterMotDePasseOublie(): void
+{
+    $email = trim((string) $this->app->request()->data->email);
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $this->app->redirect('/mot-de-passe-oublie?erreur=email');
+        return;
+    }
+
+    // Simulation uniquement : aucun e-mail ni jeton n’est créé.
+    $this->app->redirect('/mot-de-passe-oublie?demande=envoyee');
+}
+
+
 }
