@@ -1609,3 +1609,27 @@ dd {
     color: var(--muted);
     font-size: 0.82rem;
 }
+.dashboard-alerts {
+    display: grid;
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-alerts li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.75rem;
+}
+
+.dashboard-alerts a {
+    margin-left: auto;
+}
+
+.alert-icon {
+    font-size: 1.5rem;
+}

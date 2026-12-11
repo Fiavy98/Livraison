@@ -1,7 +1,7 @@
 <section class="card">
     <form class="filters" method="get" action="<?= $e($currentPath) ?>" data-recherche-auto>
         <div>
-            <label for="search">Rechercher une livraison</label>
+            <label for="search"><?= $e($t('Rechercher une livraison')) ?></label>
             <input
                 id="search"
                 name="q"
@@ -10,9 +10,9 @@
             />
         </div>
         <div>
-            <label for="status">État</label>
+            <label for="status"><?= $e($t('État')) ?></label>
             <select id="status" name="statut">
-                <option value="">Tous les états</option>
+                <option value=""><?= $e($t('Tous les états')) ?></option>
                 <?php foreach ( $statuses as $value => $label ): ?>
                     <option value="<?= $e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
                 <?php endforeach; ?>
@@ -22,13 +22,13 @@
         <div>
             <label for="alerte"><?= $e($t('Alertes')) ?></label>
             <select id="alerte" name="alerte">
-                <option value="">Toutes</option>
+                <option value=""><?= $e($t('Toutes')) ?></option>
                 <option value="retard" <?= ($alerte ?? '') === 'retard' ? 'selected' : '' ?>><?= $e($t('Demandes en retard')) ?></option>
                 <option value="attente_longue" <?= ($alerte ?? '') === 'attente_longue' ? 'selected' : '' ?>><?= $e($t('Attente depuis plus de 48 heures')) ?></option>
             </select>
         </div>
-        <button type="submit">Filtrer</button>
-        <a href="<?= $e($currentPath) ?>">Réinitialiser</a>
+        <button type="submit"><?= $e($t('Filtrer')) ?></button>
+        <a href="<?= $e($currentPath) ?>"><?= $e($t('Réinitialiser')) ?></a>
     </form>
 </section>
 <div class="section-heading">

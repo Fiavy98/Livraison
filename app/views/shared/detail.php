@@ -51,9 +51,9 @@
                     <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
                     <button type="submit" class="danger">Annuler la demande</button>
                 </form>
-                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/supprimer')) ?>" data-confirm="Supprimer définitivement cette demande de livraison ? Cette action est irréversible.">
+                <form method="post" action="<?= $e($url('/client/livraisons/' . $row['id'] . '/supprimer')) ?>" data-confirm="Déplacer cette demande dans la corbeille ? Vous pourrez la restaurer.">
                     <input type="hidden" name="csrf_token" value="<?= $e($_SESSION['csrf_token']) ?>">
-                    <button type="submit" class="danger">Supprimer la demande</button>
+                    <button type="submit" class="danger">Mettre à la corbeille</button>
                 </form>
             <?php endif; ?>
         <?php elseif ( $role === 'management' && $row['status'] === 'EN_ATTENTE' ): ?>

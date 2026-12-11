@@ -9,11 +9,11 @@
     <th scope="col" <?= isset($listeQuery) ? 'aria-sort="' . $directionTri . '"' : '' ?>>
         <?php if (isset($listeQuery)): ?>
             <a href="<?= $e($lienTri) ?>" class="sort-link">
-                <?= $e($libelleTri) ?>
+                <?= $e($t($libelleTri)) ?>
                 <span aria-hidden="true"><?= $triActif ? ($ordre === 'asc' ? '↑' : '↓') : '↕' ?></span>
             </a>
         <?php else: ?>
-            <?= $e($libelleTri) ?>
+            <?= $e($t($libelleTri)) ?>
         <?php endif; ?>
     </th>
 <?php endforeach; ?>

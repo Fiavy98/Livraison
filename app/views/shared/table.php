@@ -19,7 +19,7 @@
                     ];
                     require __DIR__ . '/entetes_tri.php';
                     ?>
-                    <th scope="col">Détail</th>
+                    <th scope="col"><?= $e($t('Détail')) ?></th>
                 </tr>
             </thead>
             <tbody>
