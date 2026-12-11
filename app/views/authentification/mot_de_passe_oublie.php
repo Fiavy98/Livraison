@@ -5,6 +5,9 @@
         <p class="notice success" role="status">
             Si cette adresse correspond à un compte, un lien de réinitialisation vous sera envoyé.
         </p>
+          <a href="<?= $e($url('/nouveau-mot-de-passe')) ?>">
+             Saisir un nouveau mot de passe
+          </a><br>
     <?php elseif (($_GET['erreur'] ?? '') === 'email'): ?>
         <p class="notice failure" role="alert">
             Veuillez saisir une adresse e-mail valide.

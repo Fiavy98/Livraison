@@ -205,5 +205,12 @@ public function traiterMotDePasseOublie(): void
     $this->app->redirect('/mot-de-passe-oublie?demande=envoyee');
 }
 
+public function nouveauMotDePasse(): void
+{
+    $this->render(
+        'authentification/nouveau_mot_de_passe',
+        'Nouveau mot de passe'
+    );
+}
 
 }

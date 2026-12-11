@@ -15,6 +15,7 @@ $router->group(
         $router->get('/connexion', [ControleurAuthentification::class, 'connexion'], false, 'connexion');
         $router->get('/mot-de-passe-oublie', [ControleurAuthentification::class, 'motDePasseOublie'], false, 'mot_de_passe_oublie');
         $router->post('/mot-de-passe-oublie', [ControleurAuthentification::class, 'traiterMotDePasseOublie'], false, 'traiter_mot_de_passe_oublie');
+        $router->get('/nouveau-mot-de-passe',[ControleurAuthentification::class, 'nouveauMotDePasse'],false,'nouveau_mot_de_passe');
         $router->post('/connexion', [ControleurAuthentification::class, 'traiterConnexion'], false, 'traiter_connexion');
         $router->post('/deconnexion', [ControleurAuthentification::class, 'deconnexion'], false, 'deconnexion');
         $router->get('/apercu/composants', [ControleurAuthentification::class, 'composants'], false, 'apercu_composants');
