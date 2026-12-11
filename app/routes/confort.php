@@ -19,6 +19,6 @@ $router->group('/corbeille', function (Router $router) {
     $router->post('/@id:[0-9]+/purger', [ControleurCorbeille::class, 'purger']);
 }, [SecurityHeadersMiddleware::class, CompteMiddleware::class, CsrfMiddleware::class]);
 
-$router->group('/admin/journal', function (Router $router) {
+$router->group('/admin/journal-corbeille', function (Router $router) {
     $router->get('', [ControleurCorbeille::class, 'journal']);
 }, [SecurityHeadersMiddleware::class, AdminMiddleware::class, CsrfMiddleware::class]);

@@ -31,7 +31,8 @@ $roleNames = [
 ];
 if (($_SESSION['utilisateur']['role'] ?? '') === 'ADMINISTRATEUR') {
     $menus['management']['/admin/personnel'] = 'Personnel';
-    $menus['management']['/admin/journal'] = 'Journal de la corbeille';
+    $menus['management']['/admin/journal'] = 'Journal des actions sensibles';
+    $menus['management']['/admin/journal-corbeille'] = 'Journal de la corbeille';
 }
 foreach (['client', 'management', 'courier'] as $espace) {
     $menus[$espace]['/compte/preferences'] = 'Préférences';

@@ -172,7 +172,9 @@ class ControleurGestionClients extends ControleurBase
             $this->formulaire($client, $erreurs);
             return;
         }
+        $db = $this->app->db();
         try {
+            $db->beginTransaction();
             if ($existant === null) {
                 $ecriture = $this->app->db()->prepare(
                     "INSERT INTO utilisateurs (nom, courriel, telephone, mot_de_passe_chiffre, role)
@@ -185,6 +187,7 @@ class ControleurGestionClients extends ControleurBase
                     password_hash($password, PASSWORD_DEFAULT),
                 ]);
                 $id = (int) $this->app->db()->lastInsertId();
+                \app\services\JournalAudit::enregistrer($this->app, 'role_attribue_client', 'utilisateur', $id);
             } else {
                 $ecriture = $this->app->db()->prepare(
                     "UPDATE utilisateurs SET nom = ?, courriel = ?, telephone = ?,
@@ -198,7 +201,11 @@ class ControleurGestionClients extends ControleurBase
                     $id,
                 ]);
             }
-        } catch (PDOException $exception) {
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             // Une création simultanée peut prendre la même adresse après la validation.
             $this->app->response()->status(409);
             $this->formulaire($client, [
@@ -256,28 +263,32 @@ class ControleurGestionClients extends ControleurBase
             );
             return;
         }
+
+        $db = $this->app->db();
         try {
-            $suppression = $this->app->db()->prepare(
+            $db->beginTransaction();
+            $suppression = $db->prepare(
                 "DELETE FROM utilisateurs WHERE id = ? AND role = 'CLIENT'
                  AND NOT EXISTS(SELECT 1 FROM demandes_livraison WHERE id_client = utilisateurs.id)
                  AND NOT EXISTS(SELECT 1 FROM historique_etats_livraison WHERE id_utilisateur = utilisateurs.id)
                  AND NOT EXISTS(SELECT 1 FROM affectations_livraison
-                     WHERE id_livreur = utilisateurs.id OR id_gestionnaire = utilisateurs.id)",
+                     WHERE id_livreur = utilisateurs.id OR id_gestionnaire = utilisateurs.id)"
             );
             $suppression->execute([(int) $id]);
             if ($suppression->rowCount() !== 1) {
-                $this->app->response()->status(409);
-                $lie = true;
-                $erreur = 'Suppression impossible : les données de ce client ont changé.';
-                $this->render(
-                    'gestion/clients/supprimer',
-                    'Supprimer le client',
-                    'management',
-                    compact('client', 'lie', 'erreur'),
-                );
-                return;
+                throw new \RuntimeException('La suppression du client a échoué.');
             }
-        } catch (PDOException $exception) {
+            \app\services\JournalAudit::enregistrer(
+                $this->app,
+                'utilisateur_supprime',
+                'utilisateur',
+                (int) $id
+            );
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             $this->app->response()->status(409);
             $lie = true;
             $erreur = 'Suppression impossible : des données liées doivent être conservées.';

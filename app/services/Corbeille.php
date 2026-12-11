@@ -45,6 +45,9 @@ class Corbeille
             $journal = $db->prepare('INSERT INTO journal_actions (id_utilisateur, action, id_demande, code_suivi)
                 VALUES (?, ?, ?, ?)');
             $journal->execute([$acteur['id'], $action, $id, $demande['code_suivi']]);
+            $audit = $db->prepare('INSERT INTO AuditLog (utilisateur_id, action, ressource, ressource_id)
+                VALUES (?, ?, ?, ?)');
+            $audit->execute([$acteur['id'], $action, 'demande_livraison', $id]);
             if ($action === 'suppression_definitive') {
                 $db->prepare('DELETE FROM historique_etats_livraison WHERE id_demande_livraison = ?')->execute([$id]);
                 $db->prepare('DELETE FROM demandes_livraison WHERE id = ? AND deleted_at IS NOT NULL')->execute([$id]);

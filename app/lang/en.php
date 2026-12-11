@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'Journal des actions sensibles' => 'Sensitive action log',
     'Connexion réseau' => 'Network connection',
     'Vous êtes hors ligne. Vos saisies restent dans cette page.' => 'You are offline. Your entries remain on this page.',
     'Connexion rétablie. Vous pouvez réessayer ; rien ne sera renvoyé automatiquement.' => 'Connection restored. You can retry; nothing will be sent automatically.',
