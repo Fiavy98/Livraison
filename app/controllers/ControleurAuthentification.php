@@ -184,62 +184,168 @@ class ControleurAuthentification extends ControleurBase
         $this->app->redirect('/connexion?inscription=succes');
     }
     public function motDePasseOublie(): void
-{
-    $this->render(
-        'authentification/mot_de_passe_oublie',
-        'Mot de passe oublié'
-    );
-}
-
-
-public function traiterMotDePasseOublie(): void
-{
-    $email = mb_strtolower(trim(
-        (string) $this->app->request()->data->email
-    ));
-
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $this->app->redirect('/mot-de-passe-oublie?erreur=email');
-        return;
+    {
+        $this->render('authentification/mot_de_passe_oublie', 'Mot de passe oublié');
     }
 
-    try {
-        $statement = $this->app->db()->prepare(
-            'SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1'
+    public function traiterMotDePasseOublie(): void
+    {
+        $email = mb_strtolower(trim((string) $this->app->request()->data->email));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 255) {
+            $this->app->redirect('/mot-de-passe-oublie?erreur=email');
+            return;
+        }
+
+        try {
+            $statement = $this->app->db()->prepare(
+                'SELECT id FROM utilisateurs WHERE courriel = ? AND est_actif = 1 LIMIT 1'
+            );
+            $statement->execute([$email]);
+            $utilisateur = $statement->fetch();
+        } catch (\Throwable $exception) {
+            $this->app->redirect('/mot-de-passe-oublie?erreur=serveur');
+            return;
+        }
+
+        if ($utilisateur === false) {
+            $this->app->redirect('/mot-de-passe-oublie?erreur=introuvable');
+            return;
+        }
+
+        $_SESSION['email_reinitialisation'] = $email;
+        $this->app->redirect('/mot-de-passe-oublie?compte=trouve');
+    }
+
+    public function envoyerLienReinitialisation(): void
+    {
+        $email = (string) ($_SESSION['email_reinitialisation'] ?? '');
+        if ($email === '') {
+            $this->app->redirect('/mot-de-passe-oublie');
+            return;
+        }
+
+        $jeton = bin2hex(random_bytes(32));
+        $db = $this->app->db();
+
+        try {
+            $statement = $db->prepare(
+                'SELECT id FROM utilisateurs WHERE courriel = ? AND est_actif = 1 LIMIT 1'
+            );
+            $statement->execute([$email]);
+            $utilisateur = $statement->fetch();
+
+            if ($utilisateur === false) {
+                unset($_SESSION['email_reinitialisation']);
+                $this->app->redirect('/mot-de-passe-oublie?erreur=introuvable');
+                return;
+            }
+
+            $db->beginTransaction();
+            $db->prepare('DELETE FROM jetons_reinitialisation WHERE id_utilisateur = ?')
+                ->execute([(int) $utilisateur['id']]);
+            $db->prepare(
+                "INSERT INTO jetons_reinitialisation (id_utilisateur, jeton_hash, expire_le)
+                 VALUES (?, ?, datetime('now', '+30 minutes'))"
+            )->execute([
+                (int) $utilisateur['id'],
+                hash('sha256', $jeton),
+            ]);
+            $db->commit();
+
+            unset($_SESSION['email_reinitialisation']);
+            $_SESSION['jeton_reinitialisation_lien'] = $jeton;
+            $this->app->redirect('/mot-de-passe-oublie?demande=envoyee');
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $this->app->redirect('/mot-de-passe-oublie?erreur=serveur');
+        }
+    }
+
+    public function nouveauMotDePasse(): void
+    {
+        $jeton = trim((string) $this->app->request()->query->jeton);
+        $valide = $jeton !== '' && $this->lireJetonReinitialisation($jeton) !== false;
+
+        $this->render(
+            'authentification/nouveau_mot_de_passe',
+            'Nouveau mot de passe',
+            'public',
+            ['jeton' => $valide ? $jeton : '', 'jetonValide' => $valide]
         );
-        $statement->execute([$email]);
-        $utilisateur = $statement->fetch();
-    } catch (\Throwable $exception) {
-        $this->app->redirect('/mot-de-passe-oublie?erreur=serveur');
-        return;
     }
 
-    if ($utilisateur === false) {
-        $this->app->redirect('/mot-de-passe-oublie?erreur=introuvable');
-        return;
+    public function traiterNouveauMotDePasse(): void
+    {
+        $jeton = trim((string) $this->app->request()->data->jeton);
+        $password = (string) $this->app->request()->data->password;
+        $confirmation = (string) $this->app->request()->data->password_confirmation;
+
+        if ($jeton === '' || $this->lireJetonReinitialisation($jeton) === false) {
+            $this->app->redirect('/nouveau-mot-de-passe?erreur=jeton');
+            return;
+        }
+        if (mb_strlen($password) < 8) {
+            $this->app->redirect('/nouveau-mot-de-passe?jeton=' . rawurlencode($jeton) . '&erreur=motdepasse');
+            return;
+        }
+        if (!hash_equals($password, $confirmation)) {
+            $this->app->redirect('/nouveau-mot-de-passe?jeton=' . rawurlencode($jeton) . '&erreur=confirmation');
+            return;
+        }
+
+        $db = $this->app->db();
+        try {
+            $db->beginTransaction();
+            $statement = $db->prepare(
+                "SELECT id, id_utilisateur FROM jetons_reinitialisation
+                 WHERE jeton_hash = ? AND expire_le > CURRENT_TIMESTAMP LIMIT 1"
+            );
+            $statement->execute([hash('sha256', $jeton)]);
+            $jetonEnregistre = $statement->fetch();
+
+            if ($jetonEnregistre === false) {
+                $db->rollBack();
+                $this->app->redirect('/nouveau-mot-de-passe?erreur=jeton');
+                return;
+            }
+
+            $db->prepare(
+                'UPDATE utilisateurs
+                 SET mot_de_passe_chiffre = ?, date_modification = CURRENT_TIMESTAMP
+                 WHERE id = ?'
+            )->execute([
+                password_hash($password, PASSWORD_DEFAULT),
+                (int) $jetonEnregistre['id_utilisateur'],
+            ]);
+            $db->prepare('DELETE FROM jetons_reinitialisation WHERE id = ?')
+                ->execute([(int) $jetonEnregistre['id']]);
+            $db->commit();
+
+            unset($_SESSION['jeton_reinitialisation_lien']);
+            $this->app->redirect('/connexion?motdepasse=modifie');
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $this->app->redirect('/nouveau-mot-de-passe?erreur=serveur');
+        }
     }
 
-    $_SESSION['email_reinitialisation'] = $email;
-    $this->app->redirect('/mot-de-passe-oublie?compte=trouve');
-}
-
-public function envoyerLienReinitialisation(): void
-{
-    if (empty($_SESSION['email_reinitialisation'])) {
-        $this->app->redirect('/mot-de-passe-oublie');
-        return;
+    private function lireJetonReinitialisation(string $jeton)
+    {
+        try {
+            $statement = $this->app->db()->prepare(
+                "SELECT id, id_utilisateur FROM jetons_reinitialisation
+                 WHERE jeton_hash = ? AND expire_le > CURRENT_TIMESTAMP LIMIT 1"
+            );
+            $statement->execute([hash('sha256', $jeton)]);
+            return $statement->fetch();
+        } catch (\Throwable $exception) {
+            return false;
+        }
     }
-
-    unset($_SESSION['email_reinitialisation']);
-    $this->app->redirect('/mot-de-passe-oublie?demande=envoyee');
-}
-
-public function nouveauMotDePasse(): void
-{
-    $this->render(
-        'authentification/nouveau_mot_de_passe',
-        'Nouveau mot de passe'
-    );
-}
 
 }

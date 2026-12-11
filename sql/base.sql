@@ -11,6 +11,16 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     date_modification TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS jetons_reinitialisation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_utilisateur INTEGER NOT NULL,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    expire_le TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utilisateur) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_jetons_reinitialisation_utilisateur
+    ON jetons_reinitialisation(id_utilisateur);
 
 CREATE TABLE IF NOT EXISTS demandes_livraison (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

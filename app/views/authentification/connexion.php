@@ -23,6 +23,9 @@
             <?php if (($_GET['deconnexion'] ?? '') === 'succes'): ?>
                 <p class="notice success" role="status">Vous êtes déconnecté.</p>
             <?php endif; ?>
+            <?php if (($_GET['motdepasse'] ?? '') === 'modifie'): ?>
+                <p class="notice success" role="status">Votre mot de passe a été modifié.</p>
+            <?php endif; ?>
             <?php if (isset($_GET['inscription']) && $_GET['inscription'] === 'succes'): ?>
                 <p class="notice success" role="status">Votre compte client a été créé avec succès.</p>
             <?php endif; ?>
