@@ -1,11 +1,17 @@
 <?php
 
 use app\controllers\ControleurCorbeille;
+use app\controllers\ControleurPreferences;
 use app\middlewares\AdminMiddleware;
 use app\middlewares\CompteMiddleware;
 use app\middlewares\CsrfMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
+
+$router->group('/compte', function (Router $router) {
+    $router->get('/preferences', [ControleurPreferences::class, 'page']);
+    $router->post('/preferences', [ControleurPreferences::class, 'enregistrer']);
+}, [SecurityHeadersMiddleware::class, CompteMiddleware::class, CsrfMiddleware::class]);
 
 $router->group('/corbeille', function (Router $router) {
     $router->get('', [ControleurCorbeille::class, 'liste']);

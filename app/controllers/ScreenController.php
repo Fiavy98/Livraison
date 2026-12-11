@@ -55,6 +55,16 @@ class ScreenController
         string $role = 'public',
         array $data = []
     ): void {
+        $idCompte = (int) ($_SESSION['utilisateur']['id'] ?? 0);
+        $preferences = $idCompte > 0
+            ? \app\services\Preferences::lire($this->app->db(), $idCompte)
+            : ['langue' => 'fr', 'notifications' => 1];
+        $textes = $preferences['langue'] === 'en' ? require __DIR__ . '/../lang/en.php' : [];
+        $data['langue'] = $preferences['langue'];
+        $data['notificationsActives'] = (int) $preferences['notifications'] === 1;
+        $data['t'] = static function (string $texte) use ($textes): string {
+            return $textes[$texte] ?? $texte;
+        };
         $memoire = \app\services\Formulaire::lire(
             (string) parse_url($this->app->request()->url, PHP_URL_PATH),
         );
@@ -100,7 +110,7 @@ class ScreenController
         $data += [
             'title' => $title,
             'role' => $role,
-            'statuses' => $this->statuses,
+            'statuses' => array_map($data['t'], $this->statuses),
             'currentPath' => parse_url($this->app->request()->url, PHP_URL_PATH),
             'e' => static function ($value): string {
                 return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
