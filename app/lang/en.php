@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'Connexion réseau' => 'Network connection',
+    'Vous êtes hors ligne. Vos saisies restent dans cette page.' => 'You are offline. Your entries remain on this page.',
+    'Connexion rétablie. Vous pouvez réessayer ; rien ne sera renvoyé automatiquement.' => 'Connection restored. You can retry; nothing will be sent automatically.',
+    'Aucune confirmation reçue. Vos saisies sont conservées ici. Réessayez avec le même formulaire.' => 'No confirmation received. Your entries remain here. Retry using the same form.',
+    'Accès refusé ou session expirée. Reconnectez-vous avant de poursuivre.' => 'Access denied or session expired. Log in again to continue.',
+    'Le serveur a refusé cet envoi. Vérifiez les informations avant de réessayer.' => 'The server rejected this submission. Check the information before retrying.',
+    'Envoi en cours…' => 'Sending…',
+    'Réessayer' => 'Retry',
+    'Gardez cette page ouverte : aucun brouillon ni mot de passe n’est enregistré dans le navigateur.' => 'Keep this page open: no draft or password is saved in browser storage.',
     'Préférences' => 'Preferences',
     'Préférences enregistrées.' => 'Preferences saved.',
     'Langue' => 'Language',

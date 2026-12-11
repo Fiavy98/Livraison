@@ -111,4 +111,12 @@ $app->register('db', $pdoClass, [
 // Add more service registrations below as needed
 $app->before('redirect', static function (array &$params) use ($app): void {
     \app\services\Formulaire::memoriser($app, (string) $params[0]);
+    // Le GET sera chargé par le navigateur sans consommer les erreurs ici.
+    if ($app->request()->method === 'POST' && ($_SERVER['HTTP_X_LIVRAISON_FETCH'] ?? '') === '1') {
+        $statut = (int) ($params[1] ?? 303);
+        $app->response()->header('Cache-Control', 'no-store');
+        $app->json(['redirection' => (string) $params[0]], $statut >= 400 ? $statut : 200);
+        $app->stop();
+        exit();
+    }
 });

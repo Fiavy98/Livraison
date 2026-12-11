@@ -120,6 +120,7 @@ $icons = [
                     <h1><?= $e($t($title)) ?></h1>
                 </div>
                 <?= $pageContent ?>
+                <?php require __DIR__ . '/../shared/reseau.php'; ?>
                 <footer>
                     <strong>Livraison.</strong>
                     <span><?= $e($t('De la collecte au dernier kilomètre.')) ?></span>
