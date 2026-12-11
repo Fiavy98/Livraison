@@ -194,14 +194,43 @@ class ControleurAuthentification extends ControleurBase
 
 public function traiterMotDePasseOublie(): void
 {
-    $email = trim((string) $this->app->request()->data->email);
+    $email = mb_strtolower(trim(
+        (string) $this->app->request()->data->email
+    ));
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $this->app->redirect('/mot-de-passe-oublie?erreur=email');
         return;
     }
 
-    // Simulation uniquement : aucun e-mail ni jeton n’est créé.
+    try {
+        $statement = $this->app->db()->prepare(
+            'SELECT id FROM utilisateurs WHERE courriel = ? LIMIT 1'
+        );
+        $statement->execute([$email]);
+        $utilisateur = $statement->fetch();
+    } catch (\Throwable $exception) {
+        $this->app->redirect('/mot-de-passe-oublie?erreur=serveur');
+        return;
+    }
+
+    if ($utilisateur === false) {
+        $this->app->redirect('/mot-de-passe-oublie?erreur=introuvable');
+        return;
+    }
+
+    $_SESSION['email_reinitialisation'] = $email;
+    $this->app->redirect('/mot-de-passe-oublie?compte=trouve');
+}
+
+public function envoyerLienReinitialisation(): void
+{
+    if (empty($_SESSION['email_reinitialisation'])) {
+        $this->app->redirect('/mot-de-passe-oublie');
+        return;
+    }
+
+    unset($_SESSION['email_reinitialisation']);
     $this->app->redirect('/mot-de-passe-oublie?demande=envoyee');
 }
 
