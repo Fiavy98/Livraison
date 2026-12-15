@@ -1,6 +1,7 @@
 <?php
 namespace app\controllers;
 
+use app\models\DemandeLivraison;
 use flight\Engine;
 
 /** Écrans de préparation : aucune authentification ni écriture en base. */
@@ -99,13 +100,10 @@ class ScreenController
                 true,
             )
         ) {
-            $statement = $this->app
-                ->db()
-                ->prepare(
-                    'SELECT nom_personne_reception, motif_echec, date_livraison FROM resultats_livraison WHERE id_demande_livraison = ?',
-                );
-            $statement->execute([(int) $data['row']['id']]);
-            $data['preuve'] = $statement->fetch(\PDO::FETCH_ASSOC);
+            $data['preuve'] = (new DemandeLivraison())->trouverPreuve(
+                $this->app->db(),
+                (int) $data['row']['id'],
+            ) ?? false;
         }
         $data += [
             'title' => $title,

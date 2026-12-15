@@ -1,7 +1,7 @@
 <?php
 
 namespace app\controllers;
-
+use app\models\DemandeLivraison;
 use app\services\OptionsListe;
 
 class ControleurDemandeLivraison extends ControleurBase
@@ -71,8 +71,8 @@ class ControleurDemandeLivraison extends ControleurBase
         }
         $date =
             $dateSouhaitee !== ''
-                ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dateSouhaitee)
-                : false;
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dateSouhaitee)
+            : false;
         if (
             $dateSouhaitee !== '' &&
             ($date === false || $date->format('Y-m-d') !== $dateSouhaitee)
@@ -85,54 +85,29 @@ class ControleurDemandeLivraison extends ControleurBase
         try {
             $db->beginTransaction();
             $nouvelEnvoi = \app\services\EnvoiFormulaire::reserver($db, $userId, $cleEnvoi, [
-                $collecte, $destination, $destinataire, $telephone, $description,
-                $poidsValue, $dateSouhaitee, $commentaire,
-            ]);
-            if (!$nouvelEnvoi) {
-                $db->commit();
-                $this->app->redirect('/client/livraisons?succes=creee');
-                return;
-            }
-            do {
-                $code = 'LIV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-                $check = $this->app
-                    ->db()
-                    ->prepare('SELECT id FROM demandes_livraison WHERE code_suivi = ? LIMIT 1');
-                $check->execute([$code]);
-            } while ($check->fetch() !== false);
-
-            $statement = $this->app->db()->prepare(
-                'INSERT INTO demandes_livraison
-				 (code_suivi, id_client, adresse_collecte, adresse_destination,
-				  nom_destinataire, telephone_destinataire, description_colis,
-				  poids, date_souhaitee, commentaire, etat)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            );
-            $statement->execute([
-                $code,
-                $userId,
                 $collecte,
                 $destination,
                 $destinataire,
                 $telephone,
                 $description,
                 $poidsValue,
-                $dateSouhaitee !== '' ? $dateSouhaitee : null,
-                $commentaire !== '' ? $commentaire : null,
-                'EN_ATTENTE',
+                $dateSouhaitee,
+                $commentaire,
             ]);
-
-            $demandeId = (int) $this->app->db()->lastInsertId();
-            $historique = $this->app->db()->prepare(
-                'INSERT INTO historique_etats_livraison
-				 (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire)
-				 VALUES (?, NULL, ?, ?, ?)',
-            );
-            $historique->execute([
-                $demandeId,
-                'EN_ATTENTE',
-                $userId,
-                'Demande créée par le client.',
+            if (!$nouvelEnvoi) {
+                $db->commit();
+                $this->app->redirect('/client/livraisons?succes=creee');
+                return;
+            }
+            (new DemandeLivraison())->creer($db, $userId, [
+                'adresse_collecte' => $collecte,
+                'adresse_destination' => $destination,
+                'nom_destinataire' => $destinataire,
+                'telephone_destinataire' => $telephone,
+                'description_colis' => $description,
+                'poids' => $poidsValue,
+                'date_souhaitee' => $dateSouhaitee !== '' ? $dateSouhaitee : null,
+                'commentaire' => $commentaire !== '' ? $commentaire : null,
             ]);
             $db->commit();
         } catch (\Throwable $exception) {
@@ -166,89 +141,12 @@ class ControleurDemandeLivraison extends ControleurBase
         $search = is_string($query->q) ? trim($query->q) : '';
         $status = is_string($query->statut) ? strtoupper(trim($query->statut)) : '';
 
-        $sql = 'SELECT d.*, u.nom AS client_name
-			FROM demandes_livraison d
-			JOIN utilisateurs u ON u.id = d.id_client
-			WHERE d.deleted_at IS NULL AND d.id_client = ?';
-        $params = [$userId];
-
-        if (
-            in_array(
-                $status,
-                [
-                    'EN_ATTENTE',
-                    'ACCEPTEE',
-                    'REFUSEE',
-                    'ANNULEE',
-                    'AFFECTEE',
-                    'RECUPEREE',
-                    'EN_TRANSIT',
-                    'LIVREE',
-                    'ECHEC',
-                ],
-                true,
-            )
-        ) {
-            $sql .= ' AND d.etat = ?';
-            $params[] = $status;
-        }
-        if ($search !== '') {
-            $sql .=
-                ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
-            $needle = '%' . $search . '%';
-            $params[] = $needle;
-            $params[] = $needle;
-            $params[] = $needle;
-        }
-        $countSql = 'SELECT COUNT(*) FROM demandes_livraison d WHERE d.deleted_at IS NULL AND d.id_client = ?';
-        $countParams = [$userId];
-        if (
-            in_array(
-                $status,
-                [
-                    'EN_ATTENTE',
-                    'ACCEPTEE',
-                    'REFUSEE',
-                    'ANNULEE',
-                    'AFFECTEE',
-                    'RECUPEREE',
-                    'EN_TRANSIT',
-                    'LIVREE',
-                    'ECHEC',
-                ],
-                true,
-            )
-        ) {
-            $countSql .= ' AND d.etat = ?';
-            $countParams[] = $status;
-        }
-        if ($search !== '') {
-            $countSql .=
-                ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
-            $needle = '%' . $search . '%';
-            $countParams[] = $needle;
-            $countParams[] = $needle;
-            $countParams[] = $needle;
-        }
-        $options->filtrerDates($sql, $params);
-        $options->filtrerDates($countSql, $countParams);
-        $options->filtrerAlertes($sql);
-        $options->filtrerAlertes($countSql);
-        $countStatement = $this->app->db()->prepare($countSql);
-        $countStatement->execute($countParams);
-        $totalRows = (int) $countStatement->fetchColumn();
-
-        $perPage = 10;
         $page = max(1, is_scalar($query->page) ? (int) $query->page : 1);
-        $totalPages = max(1, (int) ceil($totalRows / $perPage));
-        $page = min($page, $totalPages);
-        $offset = ($page - 1) * $perPage;
+        $resultat = (new DemandeLivraison())->lister($this->app->db(), $userId, $search, $status, $options, $page);
+        ['page' => $page, 'totalPages' => $totalPages, 'totalRows' => $totalRows, 'perPage' => $perPage] = $resultat;
 
-        $sql .= $options->ordreSql() . ' LIMIT ' . $perPage . ' OFFSET ' . $offset;
-        $statement = $this->app->db()->prepare($sql);
-        $statement->execute($params);
         $rows = [];
-        foreach ($statement->fetchAll() as $row) {
+        foreach ($resultat['livraisons'] as $row) {
             $rows[] = $this->normaliserDemande($row);
         }
 
@@ -257,7 +155,7 @@ class ControleurDemandeLivraison extends ControleurBase
             'Mes livraisons',
             'client',
             compact('rows', 'search', 'status', 'page', 'totalPages', 'totalRows', 'perPage') +
-                $options->vue($search, $status),
+            $options->vue($search, $status),
         );
     }
 
@@ -290,28 +188,7 @@ class ControleurDemandeLivraison extends ControleurBase
         $userId = is_array($sessionUser) ? (int) ($sessionUser['id'] ?? 0) : 0;
         try {
             $this->app->db()->beginTransaction();
-            $update = $this->app->db()->prepare(
-                'UPDATE demandes_livraison
-				 SET etat = ?, date_modification = CURRENT_TIMESTAMP
-				 WHERE deleted_at IS NULL AND id = ? AND id_client = ? AND etat = ?',
-            );
-            $update->execute(['ANNULEE', (int) $id, $userId, 'EN_ATTENTE']);
-
-            if ($update->rowCount() === 1) {
-                $historique = $this->app->db()->prepare(
-                    'INSERT INTO historique_etats_livraison
-					 (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire)
-					 VALUES (?, ?, ?, ?, ?)',
-                );
-                $historique->execute([
-                    (int) $id,
-                    'EN_ATTENTE',
-                    'ANNULEE',
-                    $userId,
-                    'Demande annulée par le client.',
-                ]);
-            }
-            if ($update->rowCount() === 1) {
+            if ((new DemandeLivraison())->modifier($this->app->db(), (int) $id, $userId)) {
                 \app\services\JournalAudit::enregistrer($this->app, 'demande_annulee', 'demande_livraison', (int) $id);
             }
             $this->app->db()->commit();
@@ -329,11 +206,10 @@ class ControleurDemandeLivraison extends ControleurBase
     public function supprimerDemande($id): void
     {
         try {
-            (new \app\services\Corbeille())->agir(
+            (new DemandeLivraison())->supprimer(
                 $this->app->db(),
                 (int) $id,
                 $_SESSION['utilisateur'],
-                'mise_corbeille',
             );
         } catch (\Throwable $exception) {
             if ($exception->getCode() === 404) {
@@ -354,41 +230,24 @@ class ControleurDemandeLivraison extends ControleurBase
         $sessionUser = $_SESSION['utilisateur'] ?? null;
         $userId = is_array($sessionUser) ? (int) ($sessionUser['id'] ?? 0) : 0;
 
-        $statement = $this->app->db()->prepare(
-            'SELECT d.*, u.nom AS client_name
-			 FROM demandes_livraison d
-			 JOIN utilisateurs u ON u.id = d.id_client
-			 WHERE d.deleted_at IS NULL AND d.id = ? AND d.id_client = ? LIMIT 1',
-        );
-        $statement->execute([$id, $userId]);
-        $row = $statement->fetch();
-        if ($row === false) {
+        $row = (new DemandeLivraison())->trouver($this->app->db(), $id, $userId);
+        if ($row === null) {
             $this->error(404);
             return null;
         }
+
         return $this->normaliserDemande($row);
     }
 
     private function normaliserDemande(array $row): array
     {
-        $statement = $this->app->db()->prepare(
-            'SELECT u.nom
-			 FROM affectations_livraison a
-			 JOIN utilisateurs u ON u.id = a.id_livreur
-			 WHERE a.id_demande_livraison = ? AND a.est_active = 1 LIMIT 1',
-        );
-        $statement->execute([(int) $row['id']]);
-        $livreur = $statement->fetch();
+        $db = $this->app->db();
+        $modele = new DemandeLivraison();
+        $id = (int) $row['id'];
+        $livreur = $modele->trouverLivreurActif($db, $id);
 
         $history = [];
-        $historique = $this->app->db()->prepare(
-            'Select nouvel_etat, date_changement, commentaire
-			 FROM historique_etats_livraison
-			 WHERE id_demande_livraison = ?
-			 ORDER BY date_changement ASC, id ASC',
-        );
-        $historique->execute([(int) $row['id']]);
-        foreach ($historique->fetchAll() as $event) {
+        foreach ($modele->listerHistorique($db, $id) as $event) {
             $history[] = [
                 'status' => $event['nouvel_etat'],
                 'date' => $event['date_changement'],
@@ -408,7 +267,7 @@ class ControleurDemandeLivraison extends ControleurBase
             'package_description' => $row['description_colis'],
             'weight' => $row['poids'] !== null ? (float) $row['poids'] : '—',
             'status' => $row['etat'],
-            'courier_name' => $livreur !== false ? $livreur['nom'] : null,
+            'courier_name' => $livreur['nom'] ?? null,
             'created_at' => $row['date_creation'],
             'history' => $history,
         ];

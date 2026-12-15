@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\DemandeLivraison;
 use app\services\OptionsListe;
 
 class ControleurGestion extends ControleurBase
@@ -42,55 +43,10 @@ class ControleurGestion extends ControleurBase
             $status = '';
         }
 
-        $from = ' FROM demandes_livraison d
-			LEFT JOIN affectations_livraison a ON a.id_demande_livraison = d.id AND a.est_active = 1
-			LEFT JOIN utilisateurs u ON u.id = a.id_livreur WHERE d.deleted_at IS NULL';
-        if ($type === 'attente') {
-            $from .= " AND d.etat = 'EN_ATTENTE'";
-        } elseif ($type === 'en_cours') {
-            $from .= " AND d.etat IN ('ACCEPTEE', 'AFFECTEE', 'RECUPEREE', 'EN_TRANSIT')";
-        } elseif ($type === 'historique') {
-            $from .= " AND d.etat IN ('LIVREE', 'ECHEC')";
-        }
-
-        $params = [];
-        if ($search !== '') {
-            $from .=
-                ' AND (d.code_suivi LIKE ? OR d.nom_destinataire LIKE ? OR d.adresse_destination LIKE ?)';
-            $terme = '%' . $search . '%';
-            array_push($params, $terme, $terme, $terme);
-        }
-        if ($status !== '') {
-            $from .= ' AND d.etat = ?';
-            $params[] = $status;
-        }
-
-        $options->filtrerDates($from, $params);
-        $options->filtrerAlertes($from);
-        // Compter avant de limiter les résultats pour calculer la pagination.
-        $count = $this->app->db()->prepare('SELECT COUNT(*)' . $from);
-        $count->execute($params);
-        $totalRows = (int) $count->fetchColumn();
-        $perPage = 10;
-        $totalPages = max(1, (int) ceil($totalRows / $perPage));
         $pageParam = $query->page;
         $page = is_scalar($pageParam) ? (int) $pageParam : 1;
-        $page = min($totalPages, max(1, $page));
-        $offset = ($page - 1) * $perPage;
-
-        $sql =
-            'SELECT d.id, d.code_suivi AS tracking_code,
-			d.nom_destinataire AS recipient_name, d.adresse_destination AS destination_address,
-			d.etat AS status, d.date_creation AS created_at, u.nom AS courier_name' .
-            $from .
-            $options->ordreSql() .
-            ' LIMIT ' .
-            $perPage .
-            ' OFFSET ' .
-            $offset;
-        $statement = $this->app->db()->prepare($sql);
-        $statement->execute($params);
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $resultat = (new DemandeLivraison())->listerPourGestion($this->app->db(), $type, $search, $status, $options, $page);
+        ['rows' => $rows, 'page' => $page, 'perPage' => $perPage, 'totalRows' => $totalRows, 'totalPages' => $totalPages] = $resultat;
         $titres = [
             'toutes' => 'Demandes à traiter',
             'attente' => 'Demandes en attente',
@@ -107,53 +63,18 @@ class ControleurGestion extends ControleurBase
     }
     public function detailDemande($id): void
     {
-        $sql = '
-        SELECT
-            d.id,
-            d.code_suivi AS tracking_code,
-            d.adresse_collecte AS pickup_address,
-            d.adresse_destination AS destination_address,
-            d.nom_destinataire AS recipient_name,
-            d.telephone_destinataire AS recipient_phone,
-            d.description_colis AS package_description,
-            d.poids AS weight,
-            d.etat AS status,
-            d.date_creation AS created_at,
-            client.nom AS client_name,
-            livreur.nom AS courier_name
-        FROM demandes_livraison d
-        JOIN utilisateurs client
-            ON client.id = d.id_client
-        LEFT JOIN affectations_livraison a
-            ON a.id_demande_livraison = d.id
-            AND a.est_active = 1
-        LEFT JOIN utilisateurs livreur
-            ON livreur.id = a.id_livreur
-        WHERE d.deleted_at IS NULL AND d.id = ?
-    ';
+        $modele = new DemandeLivraison();
+        $row = $modele->trouverPourGestion($this->app->db(), (int) $id);
 
-        $statement = $this->app->db()->prepare($sql);
-        $statement->execute([(int) $id]);
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-
-        if ($row === false) {
+        if ($row === null) {
             $this->error(404);
             return;
         }
 
-        $sqlHistorique = '
-        SELECT
-            nouvel_etat AS status,
-            date_changement AS date,
-            commentaire AS note
-        FROM historique_etats_livraison
-        WHERE id_demande_livraison = ?
-        ORDER BY date_changement ASC, id ASC
-    ';
-
-        $historique = $this->app->db()->prepare($sqlHistorique);
-        $historique->execute([(int) $id]);
-        $row['history'] = $historique->fetchAll(\PDO::FETCH_ASSOC);
+        $row['history'] = $modele->listerHistorique($this->app->db(), (int) $id);
+        $row['history'] = array_map(static function (array $event): array {
+            return ['status' => $event['nouvel_etat'], 'date' => $event['date_changement'], 'note' => $event['commentaire']];
+        }, $row['history']);
 
         $this->render('gestion/detail_demande', 'Détail ' . $row['tracking_code'], 'management', [
             'row' => $row,
@@ -263,19 +184,8 @@ class ControleurGestion extends ControleurBase
     }
     public function affecterLivreur($id): void
     {
-        $statement = $this->app->db()->prepare(
-            'SELECT 
-			id,
-			code_suivi AS tracking_code,
-			adresse_collecte AS pickup_address,
-			adresse_destination AS destination_address,
-			etat AS status
-			FROM demandes_livraison
-			WHERE deleted_at IS NULL AND id = ? ',
-        );
-        $statement->execute([(int) $id]);
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false) {
+        $row = (new DemandeLivraison())->trouverPourAffectation($this->app->db(), (int) $id);
+        if ($row === null) {
             $this->error(404);
             return;
         }
@@ -322,49 +232,7 @@ class ControleurGestion extends ControleurBase
         try {
             $db->beginTransaction();
 
-            // Vérifier que le livreur existe et que son compte est actif.
-            $livreur = $db->prepare(
-                "SELECT id FROM utilisateurs
-             WHERE id = ? AND role = 'LIVREUR' AND est_actif = 1",
-            );
-            $livreur->execute([$idLivreur]);
-
-            if ($livreur->fetch() === false) {
-                throw new \RuntimeException('Livreur indisponible.');
-            }
-
-            // Changer uniquement une demande encore acceptée.
-            $demande = $db->prepare(
-                "UPDATE demandes_livraison
-             SET etat = 'AFFECTEE', date_modification = CURRENT_TIMESTAMP
-             WHERE deleted_at IS NULL AND id = ? AND etat = 'ACCEPTEE'",
-            );
-            $demande->execute([$id]);
-
-            if ($demande->rowCount() !== 1) {
-                throw new \RuntimeException('La demande ne peut pas être affectée.');
-            }
-
-            $affectation = $db->prepare(
-                'INSERT INTO affectations_livraison
-                (id_demande_livraison, id_livreur, id_gestionnaire, est_active)
-             VALUES (?, ?, ?, 1)',
-            );
-            $affectation->execute([$id, $idLivreur, $idGestionnaire]);
-
-            $historique = $db->prepare(
-                'INSERT INTO historique_etats_livraison
-                (id_demande_livraison, ancien_etat, nouvel_etat, id_utilisateur, commentaire)
-             VALUES (?, ?, ?, ?, ?)',
-            );
-            $historique->execute([
-                $id,
-                'ACCEPTEE',
-                'AFFECTEE',
-                $idGestionnaire,
-                'Livreur affecté à la demande.',
-            ]);
-
+            (new DemandeLivraison())->affecter($db, $id, $idLivreur, $idGestionnaire);
             $db->commit();
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
