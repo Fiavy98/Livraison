@@ -27,14 +27,6 @@ class ControleurDemandeLivraison extends ControleurBase
             return;
         }
 
-        $collecte = trim((string) $this->app->request()->data->pickup_address);
-        $destination = trim((string) $this->app->request()->data->destination_address);
-        $destinataire = trim((string) $this->app->request()->data->recipient_name);
-        $telephone = trim((string) $this->app->request()->data->recipient_phone);
-        $description = trim((string) $this->app->request()->data->package_description);
-        $poids = trim((string) $this->app->request()->data->weight);
-        $dateSouhaitee = trim((string) $this->app->request()->data->desired_date);
-        $commentaire = trim((string) $this->app->request()->data->comment);
         $cleEnvoi = $this->app->request()->data->cle_envoi;
         if (!is_string($cleEnvoi) || !preg_match('/^[a-f0-9]{64}$/D', $cleEnvoi)) {
             $this->app->response()->status(422);
@@ -44,71 +36,46 @@ class ControleurDemandeLivraison extends ControleurBase
             return;
         }
 
-        if (
-            $collecte === '' ||
-            $destination === '' ||
-            $destinataire === '' ||
-            $telephone === '' ||
-            $description === '' ||
-            mb_strlen($collecte) > 500 ||
-            mb_strlen($destination) > 500 ||
-            mb_strlen($destinataire) > 100 ||
-            mb_strlen($description) > 1000 ||
-            mb_strlen($commentaire) > 500 ||
-            !preg_match('/^[0-9+(). -]{7,30}$/', $telephone)
-        ) {
-            $this->app->redirect('/client/livraisons/nouvelle?erreur=champs');
+        $formulaire = $this->app->request()->data;
+        $donnees = [
+            'adresse_collecte' => $formulaire->pickup_address,
+            'adresse_destination' => $formulaire->destination_address,
+            'nom_destinataire' => $formulaire->recipient_name,
+            'telephone_destinataire' => $formulaire->recipient_phone,
+            'description_colis' => $formulaire->package_description,
+            'poids' => $formulaire->weight,
+            'date_souhaitee' => $formulaire->desired_date,
+            'commentaire' => $formulaire->comment,
+        ];
+        $modele = new DemandeLivraison();
+        $erreurs = $modele->valider($donnees);
+        if ($erreurs !== []) {
+            $codes = ['poids' => 'poids', 'date_souhaitee' => 'date'];
+            $code = $codes[array_key_first($erreurs)] ?? 'champs';
+            $this->app->redirect('/client/livraisons/nouvelle?erreur=' . $code);
             return;
         }
-
-        $poidsValue = null;
-        if ($poids !== '') {
-            if (!is_numeric($poids) || (float) $poids <= 0) {
-                $this->app->redirect('/client/livraisons/nouvelle?erreur=poids');
-                return;
-            }
-            $poidsValue = (float) $poids;
-        }
-        $date =
-            $dateSouhaitee !== ''
-            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dateSouhaitee)
-            : false;
-        if (
-            $dateSouhaitee !== '' &&
-            ($date === false || $date->format('Y-m-d') !== $dateSouhaitee)
-        ) {
-            $this->app->redirect('/client/livraisons/nouvelle?erreur=date');
-            return;
-        }
+        $donnees = $modele->normaliserDonnees($donnees);
 
         $db = $this->app->db();
         try {
             $db->beginTransaction();
             $nouvelEnvoi = \app\services\EnvoiFormulaire::reserver($db, $userId, $cleEnvoi, [
-                $collecte,
-                $destination,
-                $destinataire,
-                $telephone,
-                $description,
-                $poidsValue,
-                $dateSouhaitee,
-                $commentaire,
+                $donnees['adresse_collecte'],
+                $donnees['adresse_destination'],
+                $donnees['nom_destinataire'],
+                $donnees['telephone_destinataire'],
+                $donnees['description_colis'],
+                $donnees['poids'],
+                $donnees['date_souhaitee'] ?? '',
+                $donnees['commentaire'] ?? '',
             ]);
             if (!$nouvelEnvoi) {
                 $db->commit();
                 $this->app->redirect('/client/livraisons?succes=creee');
                 return;
             }
-            (new DemandeLivraison())->creer($db, $userId, [
-                'adresse_collecte' => $collecte,
-                'adresse_destination' => $destination,
-                'nom_destinataire' => $destinataire,
-                'telephone_destinataire' => $telephone,
-                'description_colis' => $description,
-                'poids' => $poidsValue,
-                'date_souhaitee' => $dateSouhaitee !== '' ? $dateSouhaitee : null,
-                'commentaire' => $commentaire !== '' ? $commentaire : null,
-            ]);
+            $modele->creer($db, $userId, $donnees);
             $db->commit();
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {

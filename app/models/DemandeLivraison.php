@@ -10,6 +10,75 @@ class DemandeLivraison
 {
     public const TABLE = 'demandes_livraison';
 
+    private const LONGUEURS = [
+        'adresse_collecte' => 500,
+        'adresse_destination' => 500,
+        'nom_destinataire' => 100,
+        'telephone_destinataire' => 30,
+        'description_colis' => 1000,
+        'commentaire' => 500,
+    ];
+
+    public function valider(array $donnees): array
+    {
+        $erreurs = [];
+        foreach (self::LONGUEURS as $champ => $maximum) {
+            $valeur = $donnees[$champ] ?? '';
+            if (!is_string($valeur)) {
+                $erreurs[$champ] = 'texte attendu';
+                continue;
+            }
+            $texte = trim($valeur);
+            if ($texte === '' && $champ !== 'commentaire') {
+                $erreurs[$champ] = 'obligatoire';
+            } elseif (mb_strlen($texte) > $maximum) {
+                $erreurs[$champ] = "maximum $maximum caractères";
+            } elseif ($champ === 'telephone_destinataire' && !preg_match('/^[0-9+(). -]{7,30}$/D', $texte)) {
+                $erreurs[$champ] = 'numéro invalide';
+            }
+        }
+
+        $poids = $donnees['poids'] ?? '';
+        if (!(is_string($poids) && trim($poids) === '') &&
+            (!is_numeric($poids) || !is_finite((float) $poids) || (float) $poids <= 0)) {
+            $erreurs['poids'] = 'nombre positif attendu';
+        }
+
+        $date = $donnees['date_souhaitee'] ?? '';
+        if (is_string($date)) {
+            $date = trim($date);
+        }
+        if ($date !== '') {
+            $calendrier = is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date)
+                : false;
+            if ($calendrier === false || $calendrier->format('Y-m-d') !== $date) {
+                $erreurs['date_souhaitee'] = 'date valide au format AAAA-MM-JJ attendue';
+            }
+        }
+
+        if (array_key_exists('etat', $donnees) && $donnees['etat'] !== 'EN_ATTENTE') {
+            $erreurs['etat'] = 'seul EN_ATTENTE est autorisé pour cette opération';
+        }
+
+        return $erreurs;
+    }
+
+    /** Normalise une demande ayant passé la validation. */
+    public function normaliserDonnees(array $donnees): array
+    {
+        $resultat = [];
+        foreach (array_keys(self::LONGUEURS) as $champ) {
+            $texte = trim($donnees[$champ] ?? '');
+            $resultat[$champ] = $texte === '' ? null : $texte;
+        }
+        $date = trim($donnees['date_souhaitee'] ?? '');
+        $poids = trim((string) ($donnees['poids'] ?? ''));
+        $resultat['date_souhaitee'] = $date === '' ? null : $date;
+        $resultat['poids'] = $poids === '' ? null : (float) $poids;
+        return $resultat;
+    }
+
     public function trouver(PDO $db, int $id, int $userId): ?array
     {
         $statement = $db->prepare(

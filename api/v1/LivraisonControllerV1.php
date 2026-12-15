@@ -117,38 +117,14 @@ class LivraisonControllerV1
             return null;
         }
 
-        $champs = [
-            'adresse_collecte' => '',
-            'adresse_destination' => '',
-            'nom_destinataire' => '',
-            'telephone_destinataire' => '',
-            'description_colis' => '',
-            'poids' => null,
-            'date_souhaitee' => null,
-            'commentaire' => null,
-        ];
-        foreach ($champs as $champ => $defaut) {
-            $valeur = $objet->$champ ?? $defaut;
-            if ($champ === 'poids' && $valeur !== null) {
-                if (!is_numeric($valeur) || !is_finite((float) $valeur)) {
-                    Reponse::erreur($this->app, 'poids : nombre attendu', 400);
-                    return null;
-                }
-                $champs[$champ] = (float) $valeur;
-                continue;
-            }
-            if ($valeur !== null && !is_string($valeur)) {
-                Reponse::erreur($this->app, "$champ : texte attendu", 400);
-                return null;
-            }
-            $valeur = $valeur === null ? null : trim($valeur);
-            if ($defaut === '' && $valeur === '') {
-                Reponse::erreur($this->app, "$champ : obligatoire", 400);
-                return null;
-            }
-            $champs[$champ] = $valeur === '' ? null : $valeur;
+        $donnees = (array) $objet;
+        $erreurs = $this->modele->valider($donnees);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Reponse::erreur($this->app, "$champ : $erreurs[$champ]", 400);
+            return null;
         }
-        return $champs;
+        return $this->modele->normaliserDonnees($donnees);
     }
 
     private function idClient(): int
