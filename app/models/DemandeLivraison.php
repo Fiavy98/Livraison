@@ -23,6 +23,19 @@ class DemandeLivraison
         return $row === false ? null : $row;
     }
 
+    public function listerPourClient(PDO $db, int $idClient): array
+    {
+        $statement = $db->prepare(
+            'SELECT id, code_suivi, etat, date_creation
+             FROM demandes_livraison
+             WHERE id_client = ? AND deleted_at IS NULL
+             ORDER BY id ASC'
+        );
+        $statement->execute([$idClient]);
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function lister(
         PDO $db,
         int $userId,
