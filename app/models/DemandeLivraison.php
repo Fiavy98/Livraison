@@ -59,7 +59,17 @@ class DemandeLivraison
 		return (int) $requete->fetchColumn();
 	}
 
-	public function obtenirParId($id) { /* TODO : requête de lecture par identifiant. */ }
+	public function obtenirParId(int $id): ?array
+	{
+		$requete = $this->db->prepare(
+			'SELECT * FROM ' . self::TABLE . ' WHERE id = :id AND deleted_at IS NULL LIMIT 1',
+		);
+		$requete->bindValue(':id', $id, \PDO::PARAM_INT);
+		$requete->execute();
+		$demande = $requete->fetch(\PDO::FETCH_ASSOC);
+
+		return $demande === false ? null : $demande;
+	}
 	public function creer($donnees) { /* TODO : requête de création. */ }
 	public function modifier($id, $donnees) { /* TODO : requête de modification. */ }
 	public function supprimer($id) { /* TODO : requête de suppression. */ }

@@ -19,4 +19,15 @@ class ControleurApiLivraisonV1
 		$modele = new DemandeLivraison($this->app->db());
 		$this->app->json($modele->obtenirTous());
 	}
+
+	public function lire(int $id): void
+	{
+		$demande = (new DemandeLivraison($this->app->db()))->obtenirParId($id);
+		if ($demande === null) {
+			$this->app->json(['erreur' => 'Livraison introuvable'], 404);
+			return;
+		}
+
+		$this->app->json($demande);
+	}
 }

@@ -59,6 +59,17 @@ class ControleurApiLivraisonV2
 		]);
 	}
 
+	public function lire(int $id): void
+	{
+		$demande = (new DemandeLivraison($this->app->db()))->obtenirParId($id);
+		if ($demande === null) {
+			$this->erreur('Livraison introuvable.', 'RESSOURCE_INTROUVABLE', 404);
+			return;
+		}
+
+		$this->app->json(PresentateurLivraisonV2::presenter($demande));
+	}
+
 	private function erreur(string $message, string $code, int $statut, array $champs = []): void
 	{
 		$this->app->json([
