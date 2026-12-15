@@ -2,6 +2,7 @@
 
 namespace app\api\v1;
 
+use app\api\Reponse;
 use app\models\DemandeLivraison;
 use flight\Engine;
 
@@ -19,17 +20,17 @@ class LivraisonControllerV1
     public function lister(): void
     {
         $livraisons = $this->modele->listerPourClient($this->app->db(), $this->idClient());
-        $this->app->json(array_map([LivraisonPresenterV1::class, 'presenter'], $livraisons));
+        Reponse::ok($this->app, array_map([LivraisonPresenterV1::class, 'presenter'], $livraisons));
     }
 
     public function lire(string $id): void
     {
         $livraison = $this->modele->trouver($this->app->db(), (int) $id, $this->idClient());
         if ($livraison === null) {
-            $this->app->notFound();
+            Reponse::erreur($this->app, 'Livraison introuvable', 404);
             return;
         }
-        $this->app->json(LivraisonPresenterV1::presenter($livraison));
+        Reponse::ok($this->app, LivraisonPresenterV1::presenter($livraison));
     }
 
     private function idClient(): int
