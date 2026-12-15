@@ -23,3 +23,4 @@ require __DIR__ . '/../routes/gestion.php';
 require __DIR__ . '/../routes/administration.php';
 require __DIR__ . '/../routes/clients.php';
 require __DIR__ . '/../routes/confort.php';
+require __DIR__ . '/../routes/api.php';
