@@ -17,7 +17,7 @@ class ControleurApiLivraisonV1
 	public function lister(): void
 	{
 		$modele = new DemandeLivraison($this->app->db());
-		$this->app->json($modele->obtenirTous());
+		$this->app->json(array_map([PresentateurLivraisonV1::class, 'presenter'], $modele->obtenirTous()));
 	}
 
 	public function lire(int $id): void
@@ -28,6 +28,91 @@ class ControleurApiLivraisonV1
 			return;
 		}
 
-		$this->app->json($demande);
+		$this->app->json(PresentateurLivraisonV1::presenter($demande));
+	}
+
+	public function creer(): void
+	{
+		$donnees = $this->lireJson();
+		if ($donnees === null) {
+			$this->erreur('Corps JSON invalide');
+			return;
+		}
+
+		$erreurs = DemandeLivraison::valider($donnees, true);
+		if ($erreurs !== []) {
+			$this->erreur($this->messageErreurs($erreurs), 400);
+			return;
+		}
+
+		$modele = new DemandeLivraison($this->app->db());
+		if (!$modele->clientExiste((int) $donnees['id_client'])) {
+			$this->erreur('id_client : client introuvable ou inactif', 400);
+			return;
+		}
+
+		$id = $modele->creer($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
+		$this->app->response()->header('Location', '/api/v1/livraisons/' . $id);
+		$this->app->json(PresentateurLivraisonV1::presenter($modele->obtenirParId($id)), 201);
+	}
+
+	public function modifier(int $id): void
+	{
+		$modele = new DemandeLivraison($this->app->db());
+		$actuelle = $modele->obtenirParId($id);
+		if ($actuelle === null) {
+			$this->erreur('Livraison introuvable', 404);
+			return;
+		}
+
+		$donnees = $this->lireJson();
+		if ($donnees === null) {
+			$this->erreur('Corps JSON invalide');
+			return;
+		}
+
+		$erreurs = DemandeLivraison::valider($donnees, true);
+		if ($erreurs !== []) {
+			$this->erreur($this->messageErreurs($erreurs), 400);
+			return;
+		}
+		if (!$modele->clientExiste((int) $donnees['id_client'])) {
+			$this->erreur('id_client : client introuvable ou inactif', 400);
+			return;
+		}
+
+		$modele->modifier($id, $donnees);
+		$this->app->json(PresentateurLivraisonV1::presenter($modele->obtenirParId($id)));
+	}
+
+	public function supprimer(int $id): void
+	{
+		$modele = new DemandeLivraison($this->app->db());
+		if (!$modele->supprimer($id)) {
+			$this->erreur('Livraison introuvable', 404);
+			return;
+		}
+
+		$this->app->response()->status(204);
+	}
+
+	private function lireJson(): ?array
+	{
+		$donnees = json_decode($this->app->request()->getBody(), true);
+		return is_array($donnees) ? $donnees : null;
+	}
+
+	private function messageErreurs(array $erreurs): string
+	{
+		$messages = [];
+		foreach ($erreurs as $champ => $message) {
+			$messages[] = $champ . ' : ' . $message;
+		}
+		return implode('; ', $messages);
+	}
+
+	private function erreur(string $message, int $statut = 400): void
+	{
+		$this->app->json(['erreur' => $message], $statut);
 	}
 }

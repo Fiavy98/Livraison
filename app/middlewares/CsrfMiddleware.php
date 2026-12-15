@@ -22,15 +22,33 @@ class CsrfMiddleware
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
-        if ($this->app->request()->method !== 'POST') {
+		$method = strtoupper((string) $this->app->request()->method);
+		if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return;
         }
         $data = $this->app->request()->data;
+		$jeton = $data->csrf_token;
+		if (!is_string($jeton) || $jeton === '') {
+			$jeton = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+		}
         if (
-            !is_string($data->csrf_token) ||
-            !hash_equals($_SESSION['csrf_token'], $data->csrf_token)
+			$jeton === '' ||
+			!hash_equals($_SESSION['csrf_token'], $jeton)
         ) {
-            (new ControleurErreur($this->app))->accesInterdit();
+			$chemin = parse_url($this->app->request()->url, PHP_URL_PATH) ?: '';
+			if (strpos($chemin, '/api/v1/') === 0) {
+				$this->app->json(['erreur' => 'Jeton CSRF invalide'], 403);
+			} elseif (strpos($chemin, '/api/v2/') === 0) {
+				$this->app->json([
+					'erreur' => [
+						'code' => 'CSRF_INVALIDE',
+						'message' => 'Jeton CSRF invalide.',
+						'champs' => (object) [],
+					],
+				], 403);
+			} else {
+				(new ControleurErreur($this->app))->accesInterdit();
+			}
             $this->app->stop();
             exit();
         }
@@ -42,6 +60,8 @@ class CsrfMiddleware
                 exit();
             }
         }
-        \app\services\Formulaire::verifier($this->app);
+		if ($method === 'POST') {
+			\app\services\Formulaire::verifier($this->app);
+		}
     }
 }

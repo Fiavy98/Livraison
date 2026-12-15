@@ -49,6 +49,12 @@ class ControleurApiLivraisonV2
 
 		$page = $pageParam === null ? 1 : (int) $pageParam;
 		$limite = $limiteParam === null ? 10 : min(100, (int) $limiteParam);
+		if ($page - 1 > intdiv(PHP_INT_MAX, $limite)) {
+			$this->erreur('Le numéro de page est trop élevé.', 'PARAMETRES_INVALIDES', 400, [
+				'page' => 'valeur trop élevée',
+			]);
+			return;
+		}
 		$modele = new DemandeLivraison($this->app->db());
 		$donnees = $modele->obtenirTous($etat, $limite, ($page - 1) * $limite);
 		$total = $modele->compter($etat);
@@ -68,6 +74,80 @@ class ControleurApiLivraisonV2
 		}
 
 		$this->app->json(PresentateurLivraisonV2::presenter($demande));
+	}
+
+	public function creer(): void
+	{
+		$donnees = $this->lireJson();
+		if ($donnees === null) {
+			$this->erreur('Corps JSON invalide.', 'JSON_INVALIDE', 400);
+			return;
+		}
+
+		$erreurs = DemandeLivraison::valider($donnees, true);
+		if ($erreurs !== []) {
+			$this->erreur('Les données envoyées sont invalides.', 'VALIDATION', 400, $erreurs);
+			return;
+		}
+
+		$modele = new DemandeLivraison($this->app->db());
+		if (!$modele->clientExiste((int) $donnees['id_client'])) {
+			$this->erreur('Le client indiqué est introuvable ou inactif.', 'VALIDATION', 400, [
+				'id_client' => 'client introuvable ou inactif',
+			]);
+			return;
+		}
+
+		$id = $modele->creer($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
+		$this->app->response()->header('Location', '/api/v2/livraisons/' . $id);
+		$this->app->json(PresentateurLivraisonV2::presenter($modele->obtenirParId($id)), 201);
+	}
+
+	public function modifier(int $id): void
+	{
+		$modele = new DemandeLivraison($this->app->db());
+		if ($modele->obtenirParId($id) === null) {
+			$this->erreur('Livraison introuvable.', 'RESSOURCE_INTROUVABLE', 404);
+			return;
+		}
+
+		$donnees = $this->lireJson();
+		if ($donnees === null) {
+			$this->erreur('Corps JSON invalide.', 'JSON_INVALIDE', 400);
+			return;
+		}
+
+		$erreurs = DemandeLivraison::valider($donnees, true);
+		if ($erreurs !== []) {
+			$this->erreur('Les données envoyées sont invalides.', 'VALIDATION', 400, $erreurs);
+			return;
+		}
+		if (!$modele->clientExiste((int) $donnees['id_client'])) {
+			$this->erreur('Le client indiqué est introuvable ou inactif.', 'VALIDATION', 400, [
+				'id_client' => 'client introuvable ou inactif',
+			]);
+			return;
+		}
+
+		$modele->modifier($id, $donnees);
+		$this->app->json(PresentateurLivraisonV2::presenter($modele->obtenirParId($id)));
+	}
+
+	public function supprimer(int $id): void
+	{
+		$modele = new DemandeLivraison($this->app->db());
+		if (!$modele->supprimer($id)) {
+			$this->erreur('Livraison introuvable.', 'RESSOURCE_INTROUVABLE', 404);
+			return;
+		}
+
+		$this->app->response()->status(204);
+	}
+
+	private function lireJson(): ?array
+	{
+		$donnees = json_decode($this->app->request()->getBody(), true);
+		return is_array($donnees) ? $donnees : null;
 	}
 
 	private function erreur(string $message, string $code, int $statut, array $champs = []): void
