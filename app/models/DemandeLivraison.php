@@ -233,6 +233,30 @@ class DemandeLivraison
         return true;
     }
 
+    public function modifierCoordonnees(PDO $db, int $id, int $idClient, array $donnees): bool
+    {
+        $statement = $db->prepare(
+            "UPDATE demandes_livraison
+             SET adresse_collecte = ?, adresse_destination = ?, nom_destinataire = ?,
+                 telephone_destinataire = ?, description_colis = ?, poids = ?,
+                 date_souhaitee = ?, commentaire = ?, date_modification = CURRENT_TIMESTAMP
+             WHERE id = ? AND id_client = ? AND deleted_at IS NULL AND etat = 'EN_ATTENTE'",
+        );
+        $statement->execute([
+            $donnees['adresse_collecte'],
+            $donnees['adresse_destination'],
+            $donnees['nom_destinataire'],
+            $donnees['telephone_destinataire'],
+            $donnees['description_colis'],
+            $donnees['poids'],
+            $donnees['date_souhaitee'],
+            $donnees['commentaire'],
+            $id,
+            $idClient,
+        ]);
+        return $statement->rowCount() === 1;
+    }
+
     public function supprimer(PDO $db, int $id, array $acteur): void
     {
         (new Corbeille())->agir($db, $id, $acteur, 'mise_corbeille');
