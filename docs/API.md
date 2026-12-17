@@ -79,7 +79,27 @@ Sunset: Wed, 30 Jun 2027 23:59:59 GMT
 Link: </api/v2/livraisons>; rel="successor-version"
 ```
 
-Le corps est un objet livraison ayant les mêmes champs bruts que chaque élément de la liste v1. Si l’identifiant est absent, la réponse est `404` avec `{"erreur":"Livraison introuvable"}`.
+```json
+{
+  "id": 1,
+  "code_suivi": "LIV-20261217-A1B2C3",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "date_creation": "2026-12-17 09:00:00",
+  "date_modification": "2026-12-17 09:00:00",
+  "deleted_at": null
+}
+```
+
+Si l’identifiant est absent, la réponse est `404` avec `{"erreur":"Livraison introuvable"}`.
 
 ### POST `/api/v1/livraisons`
 
@@ -97,7 +117,27 @@ Sunset: Wed, 30 Jun 2027 23:59:59 GMT
 Link: </api/v2/livraisons>; rel="successor-version"
 ```
 
-Le corps est l’objet livraison créé, au format brut v1. Des données invalides donnent `400`, par exemple `{"erreur":"poids : nombre positif attendu"}`.
+```json
+{
+  "id": 42,
+  "code_suivi": "LIV-20261217-D4E5F6",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "date_creation": "2026-12-17 09:05:00",
+  "date_modification": "2026-12-17 09:05:00",
+  "deleted_at": null
+}
+```
+
+Des données invalides donnent `400`, par exemple `{"erreur":"poids : nombre positif attendu"}`.
 
 ### PUT `/api/v1/livraisons/{id}`
 
@@ -114,7 +154,27 @@ Sunset: Wed, 30 Jun 2027 23:59:59 GMT
 Link: </api/v2/livraisons>; rel="successor-version"
 ```
 
-Le corps est l’objet livraison modifié, au format brut v1. Une livraison inexistante donne `404`; des données invalides donnent `400`.
+```json
+{
+  "id": 42,
+  "code_suivi": "LIV-20261217-D4E5F6",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "date_creation": "2026-12-17 09:05:00",
+  "date_modification": "2026-12-17 09:07:00",
+  "deleted_at": null
+}
+```
+
+Une livraison inexistante donne `404`; des données invalides donnent `400`.
 
 ### DELETE `/api/v1/livraisons/{id}`
 
@@ -193,7 +253,26 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 ```
 
-Le corps est un objet livraison au format v2 présenté dans l’exemple de liste. Si l’identifiant est absent, la réponse est `404` avec `{"erreur":{"code":"RESSOURCE_INTROUVABLE","message":"Livraison introuvable.","champs":{}}}`.
+```json
+{
+  "id": 1,
+  "code_suivi": "LIV-20261217-A1B2C3",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "cree_le": "2026-12-17 09:00:00",
+  "modifie_le": "2026-12-17 09:00:00"
+}
+```
+
+Si l’identifiant est absent, la réponse est `404` avec `{"erreur":{"code":"RESSOURCE_INTROUVABLE","message":"Livraison introuvable.","champs":{}}}`.
 
 ### POST `/api/v2/livraisons`
 
@@ -208,7 +287,26 @@ Location: /api/v2/livraisons/42
 Content-Type: application/json
 ```
 
-Le corps est l’objet livraison créé au format v2 (notamment `cree_le` et `modifie_le`). Une erreur de validation donne un objet d’erreur détaillé, par exemple `{"erreur":{"code":"VALIDATION","message":"Les données envoyées sont invalides.","champs":{"poids":"nombre positif attendu"}}}`.
+```json
+{
+  "id": 42,
+  "code_suivi": "LIV-20261217-D4E5F6",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "cree_le": "2026-12-17 09:05:00",
+  "modifie_le": "2026-12-17 09:05:00"
+}
+```
+
+Une erreur de validation donne un objet détaillé, par exemple `{"erreur":{"code":"VALIDATION","message":"Les données envoyées sont invalides.","champs":{"poids":"nombre positif attendu"}}}`.
 
 ### PUT `/api/v2/livraisons/{id}`
 
@@ -222,7 +320,26 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 ```
 
-Le corps est l’objet livraison modifié au format v2. Les erreurs utilisent le format détaillé v2 ; une livraison absente donne `404`.
+```json
+{
+  "id": 42,
+  "code_suivi": "LIV-20261217-D4E5F6",
+  "id_client": 2,
+  "adresse_collecte": "Antananarivo",
+  "adresse_destination": "Toamasina",
+  "nom_destinataire": "Rakoto",
+  "telephone_destinataire": "+261 34 00 000 00",
+  "description_colis": "Colis de test",
+  "poids": 2.5,
+  "date_souhaitee": "2026-12-20",
+  "commentaire": "Test API",
+  "etat": "EN_ATTENTE",
+  "cree_le": "2026-12-17 09:05:00",
+  "modifie_le": "2026-12-17 09:07:00"
+}
+```
+
+Les erreurs utilisent le format détaillé v2 ; une livraison absente donne `404`.
 
 ### DELETE `/api/v2/livraisons/{id}`
 
