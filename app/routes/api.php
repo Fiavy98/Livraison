@@ -5,6 +5,7 @@ use app\controllers\ControleurApiLivraisonV2;
 use app\middlewares\GestionMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\CsrfMiddleware;
+use app\middlewares\DeprecationMiddleware;
 use flight\net\Router;
 
 /** @var Router $router */
@@ -17,7 +18,7 @@ $router->group(
 		$router->put('/livraisons/@id:[0-9]+', [ControleurApiLivraisonV1::class, 'modifier']);
 		$router->delete('/livraisons/@id:[0-9]+', [ControleurApiLivraisonV1::class, 'supprimer']);
 	},
-	[SecurityHeadersMiddleware::class, GestionMiddleware::class, CsrfMiddleware::class],
+	[SecurityHeadersMiddleware::class, GestionMiddleware::class, CsrfMiddleware::class, DeprecationMiddleware::class],
 );
 
 $router->group(
