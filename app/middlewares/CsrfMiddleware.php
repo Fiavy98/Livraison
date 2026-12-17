@@ -35,10 +35,10 @@ class CsrfMiddleware
 			$jeton === '' ||
 			!hash_equals($_SESSION['csrf_token'], $jeton)
         ) {
-			$chemin = parse_url($this->app->request()->url, PHP_URL_PATH) ?: '';
-			if (strpos($chemin, '/api/v1/') === 0) {
+			$versionApi = ApiVersionMiddleware::versionPourRequete($this->app);
+			if ($versionApi === 1) {
 				$this->app->json(['erreur' => 'Jeton CSRF invalide'], 403);
-			} elseif (strpos($chemin, '/api/v2/') === 0) {
+			} elseif ($versionApi === 2) {
 				$this->app->json([
 					'erreur' => [
 						'code' => 'CSRF_INVALIDE',

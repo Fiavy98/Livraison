@@ -374,3 +374,31 @@ Le domaine Livraison n’a pas de champs `montant`, `client` ou `statut` comme l
 - Retrait prévu (`Sunset`) : **30 juin 2027 à 23:59:59 GMT**.
 
 Pour migrer, changez la base d’URL vers `/api/v2/livraisons`, adaptez le traitement de la liste à `data` et `meta`, renommez les champs de date et gérez les erreurs structurées. Les paramètres de filtre et de pagination v2 sont facultatifs ; les opérations de création, modification et suppression gardent leurs routes et verbes.
+
+## Découverte, négociation et OpenAPI
+
+`GET /api` est public et liste les versions ainsi que leur état : v1 est `dépréciée`, v2 est `stable`.
+
+```bash
+curl -i "$BASE/api"
+```
+
+```json
+{
+  "versions": [
+    { "version": "v1", "etat": "dépréciée", "url": "/api/v1", "sunset": "2027-06-30T23:59:59Z" },
+    { "version": "v2", "etat": "stable", "url": "/api/v2" }
+  ]
+}
+```
+
+Les routes `/api/v1/...` et `/api/v2/...` renvoient respectivement `X-API-Version: 1` et `X-API-Version: 2`. La route sans version `/api/livraisons` négocie le format avec `Accept`; sans média vendor reconnu, elle choisit la v1.
+
+```bash
+curl -i -b "$COOKIE_JAR" -H 'Accept: application/vnd.livraison.v2+json' \
+  "$BASE/api/livraisons?page=1&limite=5"
+```
+
+La réponse utilise le format v2 et contient `X-API-Version: 2`. Pour demander explicitement la v1, utilisez `Accept: application/vnd.livraison.v1+json`; cette réponse conserve aussi les en-têtes de dépréciation.
+
+La spécification OpenAPI est disponible dans [`openapi.yaml`](openapi.yaml) et servie à `/api/openapi.yaml`. La page Swagger UI est disponible à `/api/docs` et charge Swagger UI depuis un CDN ; elle nécessite donc un accès réseau au CDN dans le navigateur.

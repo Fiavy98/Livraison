@@ -50,7 +50,7 @@ capture() {
 		cat "$TMP_DIR/$nom.json" >&2
 		exit 1
 	fi
-	for header in 'Deprecation: true' 'Sunset: Wed, 30 Jun 2027 23:59:59 GMT' 'Link: </api/v2/livraisons>; rel="successor-version"'; do
+	for header in 'X-API-Version: 1' 'Deprecation: true' 'Sunset: Wed, 30 Jun 2027 23:59:59 GMT' 'Link: </api/v2/livraisons>; rel="successor-version"'; do
 		if ! grep -Fqi "$header" "$TMP_DIR/$nom.headers"; then
 			echo "$nom : en-tête de dépréciation absent ou incorrect : $header" >&2
 			cat "$TMP_DIR/$nom.headers" >&2
@@ -62,6 +62,19 @@ capture() {
 		php -r '$d=json_decode(file_get_contents($argv[1]), true); if (!is_array($d)) exit(1); foreach (["id", "code_suivi", "date_creation", "date_modification"] as $k) if (array_key_exists($k, $d)) $d[$k]="<variable>"; echo json_encode($d, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE), "\n";' "$TMP_DIR/$nom.json" > "$TMP_DIR/$nom.compare.json"
 	else
 		cp "$TMP_DIR/$nom.json" "$TMP_DIR/$nom.compare.json"
+	fi
+	if [[ "$nom" == list || "$nom" == detail || "$nom" == create || "$nom" == update ]]; then
+		php -r '
+		$data=json_decode(file_get_contents($argv[1]), true);
+		$rows=is_array($data) && array_key_exists("id", $data) ? [$data] : $data;
+		$expected=["id","code_suivi","id_client","adresse_collecte","adresse_destination","nom_destinataire","telephone_destinataire","description_colis","poids","date_souhaitee","commentaire","etat","date_creation","date_modification","deleted_at"];
+		if (!is_array($rows)) exit(1);
+		foreach ($rows as $row) {
+			if (!is_array($row)) exit(1);
+			$keys=array_keys($row); sort($keys); sort($expected);
+			if ($keys !== $expected) { fwrite(STDERR, "Contrat v1 modifié : champs inattendus.\n"); exit(1); }
+		}
+		' "$TMP_DIR/$nom.json"
 	fi
 
 	if [[ "$MODE" == record ]]; then
@@ -81,6 +94,12 @@ if [[ "$UNKNOWN_STATUS" != 404 ]] || ! php -r '$body=json_decode(file_get_conten
 	exit 1
 fi
 echo 'version inconnue : HTTP 404 JSON'
+NEGOCIATION_V1_STATUS="$(curl -sS -b "$COOKIE_JAR" -H 'Accept: application/vnd.livraison.v1+json' -D "$TMP_DIR/negocie-v1.headers" -o "$TMP_DIR/negocie-v1.json" -w '%{http_code}' "$BASE_URL/api/livraisons")"
+if [[ "$NEGOCIATION_V1_STATUS" != 200 ]] || ! grep -Fqi 'X-API-Version: 1' "$TMP_DIR/negocie-v1.headers" || ! grep -Fqi 'Deprecation: true' "$TMP_DIR/negocie-v1.headers"; then
+	echo 'La négociation v1 par Accept doit conserver le format v1 et annoncer sa dépréciation.' >&2
+	cat "$TMP_DIR/negocie-v1.headers" "$TMP_DIR/negocie-v1.json" >&2
+	exit 1
+fi
 capture list GET "$API_V1" 200
 capture detail GET "$API_V1/$DETAIL_ID" 200
 capture missing GET "$API_V1/999999999" 404

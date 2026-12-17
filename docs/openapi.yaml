@@ -1,0 +1,331 @@
+openapi: 3.1.0
+info:
+  title: API de gestion des livraisons
+  version: 2.0.0
+  description: >-
+    API v1 et v2. Les routes /api/livraisons négocient le format avec Accept:
+    application/vnd.livraison.v1+json ou application/vnd.livraison.v2+json.
+servers:
+  - url: /
+paths:
+  /api:
+    get:
+      summary: Liste les versions disponibles
+      security: []
+      responses:
+        '200':
+          description: Versions et états de prise en charge
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [versions]
+                properties:
+                  versions:
+                    type: array
+                    items:
+                      type: object
+                      required: [version, etat, url]
+                      properties:
+                        version: { type: string, example: v2 }
+                        etat: { type: string, enum: [stable, dépréciée] }
+                        url: { type: string, example: /api/v2 }
+                        sunset: { type: string, format: date-time }
+  /api/v1/livraisons:
+    get:
+      summary: Liste les livraisons au format v1
+      responses:
+        '200':
+          description: Tableau de livraisons brutes
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version1' }
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/Successor' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LivraisonV1' }
+    post:
+      summary: Crée une livraison au format v1
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '201':
+          description: Livraison créée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version1' }
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/Successor' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV1' }
+        '400': { $ref: '#/components/responses/ErreurV1' }
+  /api/v1/livraisons/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Lit une livraison au format v1
+      responses:
+        '200':
+          description: Livraison trouvée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version1' }
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/Successor' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV1' }
+        '404': { $ref: '#/components/responses/ErreurV1' }
+    put:
+      summary: Modifie une livraison au format v1
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '200':
+          description: Livraison modifiée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version1' }
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/Successor' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV1' }
+        '400': { $ref: '#/components/responses/ErreurV1' }
+        '404': { $ref: '#/components/responses/ErreurV1' }
+    delete:
+      summary: Place une livraison dans la corbeille via la v1
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses:
+        '204':
+          description: Livraison supprimée, sans corps
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version1' }
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/Successor' }
+        '404': { $ref: '#/components/responses/ErreurV1' }
+  /api/v2/livraisons:
+    get:
+      summary: Liste paginée des livraisons au format v2
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: etat, in: query, schema: { $ref: '#/components/schemas/Etat' } }
+      responses:
+        '200':
+          description: Page de livraisons et métadonnées
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version2' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/LivraisonV2' }
+                  meta:
+                    type: object
+                    properties:
+                      page: { type: integer }
+                      limite: { type: integer }
+                      total: { type: integer }
+        '400': { $ref: '#/components/responses/ErreurV2' }
+    post:
+      summary: Crée une livraison au format v2
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '201':
+          description: Livraison créée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version2' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV2' }
+        '400': { $ref: '#/components/responses/ErreurV2' }
+  /api/v2/livraisons/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Lit une livraison au format v2
+      responses:
+        '200':
+          description: Livraison trouvée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version2' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV2' }
+        '404': { $ref: '#/components/responses/ErreurV2' }
+    put:
+      summary: Modifie une livraison au format v2
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '200':
+          description: Livraison modifiée
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version2' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivraisonV2' }
+        '400': { $ref: '#/components/responses/ErreurV2' }
+        '404': { $ref: '#/components/responses/ErreurV2' }
+    delete:
+      summary: Place une livraison dans la corbeille via la v2
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses:
+        '204':
+          description: Livraison supprimée, sans corps
+          headers:
+            X-API-Version: { $ref: '#/components/headers/Version2' }
+        '404': { $ref: '#/components/responses/ErreurV2' }
+  /api/livraisons:
+    get:
+      summary: Liste avec négociation de version par Accept
+      description: Accepte les médias vendor v1 ou v2 ; v1 est choisi par défaut.
+      parameters:
+        - { name: Accept, in: header, schema: { type: string, example: application/vnd.livraison.v2+json } }
+      responses:
+        '200':
+          description: Réponse au format de la version négociée
+          headers:
+            X-API-Version: { description: Version choisie, schema: { type: string, enum: ['1', '2'] } }
+          content:
+            application/json:
+              schema: {}
+    post:
+      summary: Crée une livraison avec négociation de version par Accept
+      parameters:
+        - { name: Accept, in: header, schema: { type: string, example: application/vnd.livraison.v2+json } }
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '201': { description: Livraison créée au format négocié }
+  /api/livraisons/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Lit une livraison avec négociation de version par Accept
+      parameters:
+        - { name: Accept, in: header, schema: { type: string, example: application/vnd.livraison.v2+json } }
+      responses:
+        '200': { description: Livraison au format négocié }
+        '404': { description: Livraison introuvable }
+    put:
+      summary: Modifie une livraison avec négociation de version par Accept
+      parameters:
+        - { name: Accept, in: header, schema: { type: string, example: application/vnd.livraison.v2+json } }
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Livraison' }
+      responses:
+        '200': { description: Livraison modifiée au format négocié }
+    delete:
+      summary: Supprime une livraison avec négociation de version par Accept
+      parameters:
+        - { name: Accept, in: header, schema: { type: string, example: application/vnd.livraison.v2+json } }
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses:
+        '204': { description: Livraison supprimée, sans corps }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: PHPSESSID
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  headers:
+    Version1: { description: Version API utilisée, schema: { type: string, example: '1' } }
+    Version2: { description: Version API utilisée, schema: { type: string, example: '2' } }
+    Deprecation: { description: La version v1 est dépréciée, schema: { type: string, example: 'true' } }
+    Sunset: { description: Retrait prévu, schema: { type: string, example: 'Wed, 30 Jun 2027 23:59:59 GMT' } }
+    Successor: { description: Adresse de la version de remplacement, schema: { type: string, example: '</api/v2/livraisons>; rel="successor-version"' } }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  requestBodies:
+    Livraison:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id_client, adresse_collecte, adresse_destination, nom_destinataire, telephone_destinataire, description_colis]
+            properties:
+              id_client: { type: integer, minimum: 1 }
+              adresse_collecte: { type: string }
+              adresse_destination: { type: string }
+              nom_destinataire: { type: string }
+              telephone_destinataire: { type: string }
+              description_colis: { type: string }
+              poids: { type: [number, 'null'], exclusiveMinimum: 0 }
+              date_souhaitee: { type: [string, 'null'], format: date }
+              commentaire: { type: [string, 'null'] }
+  schemas:
+    Etat:
+      type: string
+      enum: [EN_ATTENTE, ACCEPTEE, REFUSEE, ANNULEE, AFFECTEE, RECUPEREE, EN_TRANSIT, LIVREE, ECHEC]
+    LivraisonV1:
+      type: object
+      description: Champs bruts de la table demandes_livraison, y compris deleted_at.
+      additionalProperties: true
+    LivraisonV2:
+      type: object
+      required: [id, code_suivi, id_client, etat, cree_le, modifie_le]
+      properties:
+        id: { type: integer }
+        code_suivi: { type: string }
+        id_client: { type: integer }
+        adresse_collecte: { type: string }
+        adresse_destination: { type: string }
+        nom_destinataire: { type: string }
+        telephone_destinataire: { type: string }
+        description_colis: { type: string }
+        poids: { type: [number, 'null'] }
+        date_souhaitee: { type: [string, 'null'], format: date }
+        commentaire: { type: [string, 'null'] }
+        etat: { $ref: '#/components/schemas/Etat' }
+        cree_le: { type: string, format: date-time }
+        modifie_le: { type: string, format: date-time }
+  responses:
+    ErreurV1:
+      description: Erreur au format v1
+      headers:
+        X-API-Version: { $ref: '#/components/headers/Version1' }
+        Deprecation: { $ref: '#/components/headers/Deprecation' }
+        Sunset: { $ref: '#/components/headers/Sunset' }
+        Link: { $ref: '#/components/headers/Successor' }
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              erreur: { type: string }
+    ErreurV2:
+      description: Erreur structurée au format v2
+      headers:
+        X-API-Version: { $ref: '#/components/headers/Version2' }
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              erreur:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  champs: { type: object, additionalProperties: { type: string } }

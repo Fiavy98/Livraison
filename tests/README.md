@@ -28,6 +28,9 @@ COOKIE_JAR=/tmp/livraison.cookies CSRF_TOKEN=... CLIENT_ID=2 DETAIL_ID=1 MODE=co
 
 Les réponses sont conservées localement dans `tests/.v1-reference/`, ignoré par Git. Les champs générés lors des créations (identifiant, code de suivi et horodatages) sont normalisés avant comparaison.
 Le script v1 vérifie également les en-têtes `Deprecation`, `Sunset` et `Link`, ainsi que la réponse JSON `404` d’une version inconnue. Le script v2 échoue si l’un de ces en-têtes de dépréciation apparaît.
+Il vérifie aussi le contrat de champs v1, l’en-tête `X-API-Version`, la négociation du média vendor, `GET /api`, le service du fichier OpenAPI et la page Swagger UI.
+
+Les médias de négociation sont `application/vnd.livraison.v1+json` et `application/vnd.livraison.v2+json`. Sans l’un de ces médias, `/api/livraisons` utilise la v1. La spécification est accessible sur `/api/openapi.yaml` et Swagger UI sur `/api/docs`.
 
 Exécutez les appels de vérification v2 ainsi :
 
