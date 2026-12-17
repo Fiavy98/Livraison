@@ -84,7 +84,7 @@ class ControleurApiLivraisonV2
 			return;
 		}
 
-		$erreurs = DemandeLivraison::valider($donnees, true);
+		$erreurs = DemandeLivraison::validerApi($donnees, true);
 		if ($erreurs !== []) {
 			$this->erreur('Les données envoyées sont invalides.', 'VALIDATION', 400, $erreurs);
 			return;
@@ -98,7 +98,7 @@ class ControleurApiLivraisonV2
 			return;
 		}
 
-		$id = $modele->creer($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
+		$id = $modele->creerPourApi($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
 		$this->app->response()->header('Location', '/api/v2/livraisons/' . $id);
 		$this->app->json(PresentateurLivraisonV2::presenter($modele->obtenirParId($id)), 201);
 	}
@@ -117,7 +117,7 @@ class ControleurApiLivraisonV2
 			return;
 		}
 
-		$erreurs = DemandeLivraison::valider($donnees, true);
+		$erreurs = DemandeLivraison::validerApi($donnees, true);
 		if ($erreurs !== []) {
 			$this->erreur('Les données envoyées sont invalides.', 'VALIDATION', 400, $erreurs);
 			return;
@@ -129,14 +129,14 @@ class ControleurApiLivraisonV2
 			return;
 		}
 
-		$modele->modifier($id, $donnees);
+		$modele->modifierPourApi($id, $donnees);
 		$this->app->json(PresentateurLivraisonV2::presenter($modele->obtenirParId($id)));
 	}
 
 	public function supprimer(int $id): void
 	{
 		$modele = new DemandeLivraison($this->app->db());
-		if (!$modele->supprimer($id)) {
+		if (!$modele->supprimerPourApi($id)) {
 			$this->erreur('Livraison introuvable.', 'RESSOURCE_INTROUVABLE', 404);
 			return;
 		}

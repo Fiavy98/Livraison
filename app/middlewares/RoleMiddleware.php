@@ -39,8 +39,12 @@ abstract class RoleMiddleware
         $role = is_array($utilisateur) ? strtoupper((string) ($utilisateur['role'] ?? '')) : '';
 
         if ($role === '' || !in_array($role, $roles, true)) {
-            $this->app->redirect('/erreurs/403', 403);
-            exit();
+            $this->refuserAcces($role !== '');
         }
+    }
+    protected function refuserAcces(bool $connecte): void
+    {
+        $this->app->redirect('/erreurs/403', 403);
+        exit();
     }
 }

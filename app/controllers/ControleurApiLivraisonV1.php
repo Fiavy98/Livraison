@@ -39,7 +39,7 @@ class ControleurApiLivraisonV1
 			return;
 		}
 
-		$erreurs = DemandeLivraison::valider($donnees, true);
+		$erreurs = DemandeLivraison::validerApi($donnees, true);
 		if ($erreurs !== []) {
 			$this->erreur($this->messageErreurs($erreurs), 400);
 			return;
@@ -51,7 +51,7 @@ class ControleurApiLivraisonV1
 			return;
 		}
 
-		$id = $modele->creer($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
+		$id = $modele->creerPourApi($donnees, (int) ($_SESSION['utilisateur']['id'] ?? 0));
 		$this->app->response()->header('Location', '/api/v1/livraisons/' . $id);
 		$this->app->json(PresentateurLivraisonV1::presenter($modele->obtenirParId($id)), 201);
 	}
@@ -71,7 +71,7 @@ class ControleurApiLivraisonV1
 			return;
 		}
 
-		$erreurs = DemandeLivraison::valider($donnees, true);
+		$erreurs = DemandeLivraison::validerApi($donnees, true);
 		if ($erreurs !== []) {
 			$this->erreur($this->messageErreurs($erreurs), 400);
 			return;
@@ -81,14 +81,14 @@ class ControleurApiLivraisonV1
 			return;
 		}
 
-		$modele->modifier($id, $donnees);
+		$modele->modifierPourApi($id, $donnees);
 		$this->app->json(PresentateurLivraisonV1::presenter($modele->obtenirParId($id)));
 	}
 
 	public function supprimer(int $id): void
 	{
 		$modele = new DemandeLivraison($this->app->db());
-		if (!$modele->supprimer($id)) {
+		if (!$modele->supprimerPourApi($id)) {
 			$this->erreur('Livraison introuvable', 404);
 			return;
 		}

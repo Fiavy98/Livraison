@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\DemandeLivraison;
 use app\services\Corbeille;
 use PDO;
 use Throwable;
@@ -23,21 +24,10 @@ class ControleurCorbeille extends ControleurBase
             return;
         }
         $acteur = $_SESSION['utilisateur'];
-        $where = ' WHERE deleted_at IS NOT NULL';
-        $params = [];
-        if ($acteur['role'] === 'CLIENT') {
-            $where .= ' AND id_client = ?';
-            $params[] = $acteur['id'];
-        }
-        $db = $this->app->db();
-        $count = $db->prepare('SELECT COUNT(*) FROM demandes_livraison' . $where);
-        $count->execute($params);
-        $pages = max(1, (int) ceil((int) $count->fetchColumn() / 20));
-        $page = min($pages, max(1, (int) $this->app->request()->query->page));
-        $lecture = $db->prepare('SELECT id, code_suivi, deleted_at FROM demandes_livraison' . $where
-            . ' ORDER BY deleted_at DESC, id DESC LIMIT 20 OFFSET ' . (($page - 1) * 20));
-        $lecture->execute($params);
-        $elements = $lecture->fetchAll(PDO::FETCH_ASSOC);
+        $idClient = $acteur['role'] === 'CLIENT' ? (int) $acteur['id'] : null;
+        ['elements' => $elements, 'page' => $page, 'pages' => $pages] = (new DemandeLivraison())->listerCorbeille(
+            $this->app->db(), $idClient, (int) $this->app->request()->query->page
+        );
         $administrateur = $acteur['role'] === 'ADMINISTRATEUR';
         $erreur = is_string($this->app->request()->query->erreur) ? $this->app->request()->query->erreur : '';
         $succes = $this->app->request()->query->succes === 'oui';

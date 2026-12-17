@@ -24,6 +24,10 @@ $app->map('notFound', function () use ($app): void {
 		], 404);
 		return;
 	}
+	if (strpos($chemin, '/api/') === 0) {
+		$app->json(['erreur' => 'Version ou route API introuvable'], 404);
+		return;
+	}
 	(new ControleurErreur($app))->pageIntrouvable();
 });
 $app->map('error', function (Throwable $exception) use ($app): void {
@@ -42,6 +46,10 @@ $app->map('error', function (Throwable $exception) use ($app): void {
 				'champs' => (object) [],
 			],
 		], 500);
+		return;
+	}
+	if (strpos($chemin, '/api/') === 0) {
+		$app->json(['erreur' => 'Erreur interne'], 500);
 		return;
 	}
     (new ControleurErreur($app))->erreurServeur();
