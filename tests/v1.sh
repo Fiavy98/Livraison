@@ -37,7 +37,7 @@ fi
 capture() {
 	local nom="$1" methode="$2" url="$3" expected="$4"
 	local data_file="${5:-}"
-	local args=(-sS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -o "$TMP_DIR/$nom.json" -w '%{http_code}')
+	local args=(-sS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -D "$TMP_DIR/$nom.headers" -o "$TMP_DIR/$nom.json" -w '%{http_code}')
 	if [[ "$methode" != GET ]]; then
 		args+=(-X "$methode" -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF_TOKEN")
 	fi
@@ -50,6 +50,13 @@ capture() {
 		cat "$TMP_DIR/$nom.json" >&2
 		exit 1
 	fi
+	for header in 'Deprecation: true' 'Sunset: Wed, 30 Jun 2027 23:59:59 GMT' 'Link: </api/v2/livraisons>; rel="successor-version"'; do
+		if ! grep -Fqi "$header" "$TMP_DIR/$nom.headers"; then
+			echo "$nom : en-tête de dépréciation absent ou incorrect : $header" >&2
+			cat "$TMP_DIR/$nom.headers" >&2
+			exit 1
+		fi
+	done
 
 	if [[ "$nom" == create || "$nom" == update ]]; then
 		php -r '$d=json_decode(file_get_contents($argv[1]), true); if (!is_array($d)) exit(1); foreach (["id", "code_suivi", "date_creation", "date_modification"] as $k) if (array_key_exists($k, $d)) $d[$k]="<variable>"; echo json_encode($d, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE), "\n";' "$TMP_DIR/$nom.json" > "$TMP_DIR/$nom.compare.json"
@@ -67,6 +74,13 @@ capture() {
 }
 
 API_V1="$BASE_URL/api/v1/livraisons"
+UNKNOWN_STATUS="$(curl -sS -o "$TMP_DIR/unknown-version.json" -w '%{http_code}' "$BASE_URL/api/v9/livraisons")"
+if [[ "$UNKNOWN_STATUS" != 404 ]] || ! php -r '$body=json_decode(file_get_contents($argv[1]), true); exit(is_array($body) && isset($body["erreur"]) ? 0 : 1);' "$TMP_DIR/unknown-version.json"; then
+	echo 'Une version inconnue doit répondre 404 avec un corps JSON contenant erreur.' >&2
+	cat "$TMP_DIR/unknown-version.json" >&2
+	exit 1
+fi
+echo 'version inconnue : HTTP 404 JSON'
 capture list GET "$API_V1" 200
 capture detail GET "$API_V1/$DETAIL_ID" 200
 capture missing GET "$API_V1/999999999" 404

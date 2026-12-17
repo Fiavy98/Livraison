@@ -24,7 +24,7 @@ fi
 
 request() {
 	local methode="$1" url="$2" expected="$3" body_file="${4:-}" name="$5"
-	local args=(-sS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -o "$TMP_DIR/$name.json" -w '%{http_code}')
+	local args=(-sS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -D "$TMP_DIR/$name.headers" -o "$TMP_DIR/$name.json" -w '%{http_code}')
 	if [[ "$methode" != GET ]]; then
 		args+=(-X "$methode" -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF_TOKEN")
 	fi
@@ -35,6 +35,11 @@ request() {
 	if [[ "$actual" != "$expected" ]]; then
 		echo "$name : statut attendu $expected, reçu $actual" >&2
 		cat "$TMP_DIR/$name.json" >&2
+		exit 1
+	fi
+	if grep -Eiq '^(Deprecation|Sunset|Link):' "$TMP_DIR/$name.headers"; then
+		echo "$name : la v2 ne doit pas porter les en-têtes de dépréciation de la v1." >&2
+		cat "$TMP_DIR/$name.headers" >&2
 		exit 1
 	fi
 	echo "$name : HTTP $actual"
